@@ -3584,3 +3584,37 @@ Mesa（26.0.8，Waydroid vendor.img）`platform_android.c`：
 - 设备已恢复 stock（01:19:18）：`sys.boot_completed=1`、slot `_b`、`4.19.325-cip136-st20-perf-gb68189c31d15`、persist 已清、窗口 restored（CORRECT_RESTORE_DONE）。`adb -P 5038` 能看到 stock 设备。
 - 未改 README.md（用户要求自己维护）。
 '@
+
+
+---
+
+# Round 72 — fbdev short write 根因找到并修复（mirror buffer 越界）；fbdev 41 帧 + DRM 41 帧全部成功，但面板仍黑；测试启动似乎会「掉电」
+
+## mirror fbdev short write = 我们自己的 bug（已修）
+- `fb_sys_write()`（drivers/video/fbdev/core/fb_sys_fops.c）做 `copy_from_user(info->screen_buffer, buf, count=pitch*h)`；返回 `count - 未拷贝字节`。
+- v75 前 `cmd_bars --fbdev` 只 `malloc(w*h*4 = 1080*2400*4 = 10,368,000)`，并用 `draw_bars(buf, w,h, w*4)` 紧凑行步长；但 `fbdev_present()` 在 xrgb 布局下直接 `pwrite(src, pitch*h = 4320? -> 4352*2400 = 10,444,800)` → 读越界 76,848 字节 → copy_from_user 部分失败 → 返回 10,367,952（=10,368,000-48）→ 每帧 “short write 10367952/10444800”。
+- **修复**（`work/hwc/mirror.c` `fbdev_present`，v76 mirror 34,752B）：当 `pitch != w*4` 时先 `malloc(pitch*h)`、逐行按 `w*4` 源 stride 拷贝/转换（xrgb 直接拷 word），零填充行尾，再 `pwrite(tmp, pitch*h)`。
+- 重新构建后 `[bars/fbdev] done: 41 frames`、`PANEL TEST 1 END rc=0`，**不再 short write**。
+
+## v76 测试启动（新 mirror）
+- stock 上 `adb -P 5038 push` 全部文件 → `su -c stage_v34.sh`（输出 ca870…/c377… sha，正常）→ `su -c stock_apply_super.sh`（rc_prodwin=0）→ **`adb shell reboot bootloader` 从 stock 直接成功进 fastboot**（01:43:29）→ `fastboot flash boot_a ebba-qsee-diag.img` / `dtbo_b ebba-min.dtbo_img` / `erase dtbo_a` / `--set-active=a` / reboot（01:43:35）。
+- **第一次 boot 没起来**：4 分钟内 adb 5038 从未出现 device，随后设备自行重启（约 01:45:50 开始第二次 boot；uptime 佐证）。第二次 boot 正常：01:48:16 adb device、约 01:50 boot_completed=1（约 07:03:30 helper tap…、07:03:45 About shot、07:04:28 `hwc: start`）。
+- probe.out（`out/v76_probe.out`）：
+  - `PANEL TEST 1 (fbdev bars)` → `[bars/fbdev] showing color bars 1080x2400 for 8 s @ 5 fps ...` → `[bars/fbdev] done: 41 frames` → `07:04:44 END rc=0`（**无 short write**）。
+  - `PANEL TEST 2 (DRM card1 bars)` → connector 33 DSI connected / 1080x2400@60 / SETCRTC OK → `[bars/drm] done: 41 frames, 0 dirtyfb errors` → `07:04:54 END rc=0`。
+  - STAGE 3 root screencap 依旧 `CANNOT LINK ... libcom.android.tethering.connectivity_native.so`（helper 命名空间；不影响 adb shell 截图）。
+  - probe 正常结束（07:05:08），设备在跑完时还活着（我们 01:51:19 / 01:52 能 adb pull probe.out）。
+- 用户确认：**物理屏仍是黑的**（并发了手机背面照片，屏幕无反光变化）。sysfs：backlight 2047/2047 actual 2047 bl_power 0；DSI dpms On enabled enabled connected modes 1080x2400。
+- **设备又在 probe 结束后约 1–2 分钟从 USB 消失**（adb/fastboot/PnP 均无）。用户重新开机后 fastboot 01:56:33。→ 与 Round 71 那次（shell 跑 mirror bars 后消失）一致：可能是主line 测试启动充电/供电异常导致电池耗尽/掉电（不一定是内核 panic——v76 这次 probe 正常结束、设备还活了一阵）。
+- `dmesg_v76` 没抓到（准备抓时设备已消失）；v75 的 dmesg 显示 probe 期 PLL lock failed 之后测试窗口无新 dsi/dpu 报错。
+- 已恢复 stock（01:57:36）：`sys.boot_completed=1`、slot `_b`、`4.19.325-cip136-st20-perf-gb68189c31d15`、persist 已清。
+
+## 现状 / 下一步
+- **fbdev 与 DRM 两条路径的 ioctl 层都已完全成功（各 41 帧，无错误）**，但物理面板仍黑。软件数据通路（dp → dsi → panel DCS）是否真的到达面板需进一步确认。
+- 下一步建议：
+  1. 给 `panel-oplus-ams643ye01.c` 加 `dev_info/dev_err`（prepare/enable 是否被调用、regulator/gpio/`ams_send_stream` 每个 DCS 返回码、backlight 更新返回值），重编内核（手机 chroot kbuild）看日志；
+  2. 或让 helper（root）挂 debugfs 导出 `/sys/kernel/debug/dri/*`、DRM state、DSI 寄存器状态；确认 SETCRTC 时 `msm_dsi_phy_enable`/PLL lock 是否成功；
+  3. 复核 probe 期 `dsi_pll_10nm_vco_prepare lock failed` 是否真良性（Round 10 的注释）；查 sm7225 的 DSI PHY 供电/时钟（vdds 0.9V dummy、refgen dummy、rpmhpd MX）。
+  4. 注意测试启动电池/供电：连续多次出现跑一阵后 USB 消失/关机；恢复 stock 后可充电。若继续深度测试，需缩短单次时间或外接供电。
+- 仓库：新增 `boot/hwc/mirror.c`（v76 修复版）、`boot/hwc/mirror`（34,752B，v76）、`boot/hwc/probe_v76.out`；REPORT 追加 Round 72。README 未改。
+'@

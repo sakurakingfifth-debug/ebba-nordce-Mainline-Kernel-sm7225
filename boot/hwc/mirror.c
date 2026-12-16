@@ -622,18 +622,27 @@ static int fbdev_present(struct fbdev *f, const uint8_t *src) {
     size_t len = (size_t)f->pitch * f->h;
     off_t off = (off_t)f->var.yoffset * f->pitch;
     ssize_t n;
-    if (f->xrgb_layout) {
+    /* src is w*h pixels, 0x00RRGGBB words, packed with stride w*4.
+     * v72 fix: always build a pitch-strided buffer unless pitch == w*4;
+     * previously pwrite(src, pitch*h) read past the compact src buffer
+     * (copy_from_user EFAULT -> partial write 10367952/10444800). */
+    if (f->xrgb_layout && f->pitch == f->w * 4) {
         n = pwrite(f->fd, src, len, off);
     } else {
         uint8_t *tmp = malloc(len);
         if (!tmp) return -1;
+        memset(tmp, 0, len);
         for (uint32_t y = 0; y < f->h; y++) {
             const uint32_t *s = (const uint32_t *)(src + (size_t)y * f->w * 4);
             uint32_t *d = (uint32_t *)(tmp + (size_t)y * f->pitch);
             for (uint32_t x = 0; x < f->w; x++) {
                 uint32_t p = s[x];
-                uint32_t r = (p >> 16) & 0xff, g = (p >> 8) & 0xff, b = p & 0xff;
-                d[x] = (r << f->var.red.offset) | (g << f->var.green.offset) | (b << f->var.blue.offset);
+                if (f->xrgb_layout) {
+                    d[x] = p;
+                } else {
+                    uint32_t r = (p >> 16) & 0xff, g = (p >> 8) & 0xff, b = p & 0xff;
+                    d[x] = (r << f->var.red.offset) | (g << f->var.green.offset) | (b << f->var.blue.offset);
+                }
             }
         }
         n = pwrite(f->fd, tmp, len, off);
