@@ -3552,3 +3552,35 @@ Mesa（26.0.8，Waydroid vendor.img）`platform_android.c`：
 ## 文件
 - helper v72（`work/boot/adbfix_real_v72.sh`；含 v66-v72 诊断/About phone/nsenter 截图等）；mirror.c/build.sh/drm_uapi.h/mirror 新版本；截图 `out/v74_androidver.png`、`out/v74_about_s1.png`、`out/v74_about_s2.png`。
 '@
+
+
+---
+
+# Round 71 — 修好的 mirror 在测试启动里跑通 DRM SETCRTC + 40 帧 DIRTYFB（0 错误），但物理屏仍黑；fbdev 仍 short write；重复 SETCRTC/掉电疑云
+
+## v75（fixed mirror）+ hwc_probe 结果（`/mnt/vendor/persist/hwc/probe.out`，已存 `boot/hwc/probe_v75.out`）
+- staging 注意：stock 恢复后 `adb_keys` 被改回 `system:system 0640` → **recovery adb 变 unauthorized**（5038 显示 `unauthorized`，不到 recovery 状态）。流程：`adb reboot recovery` 后只能干等；最后靠用户强制 fastboot → `fastboot flash boot_a ebba-qsee-diag.img` + `dtbo_b ebba-min.dtbo_img` + `erase dtbo_a` + `--set-active=a` → 测试启动。测试启动后 helper 在 bootwait `chmod 644 adb_keys` → adb(5038) 授权恢复（01:08:01 device、01:10:15 boot_completed=1）。
+- **PANEL TEST 1（fbdev `/dev/graphics/fb0` 彩条 8s）**：仍每帧 `[fb] short write 10367952/10444800`，41 帧，rc=0。short 值 = 10368000-48（1080*2400*4-48），比请求少 76848。→ fb_write 路径有截断，未查明。
+- **PANEL TEST 2（DRM card1）现在完整跑通**（修 mirror 后）：
+  ```
+  [drm] connector 33 type=DSI(16) status=1 encoder=32 modes=1
+  [drm] selected mode[0] 1080x2400@60 clock=163070
+  [drm] using crtc 64 for connector 33
+  [drm] dumb: handle=1 pitch=4352 size=10444800
+  [drm] fb_id=67 (XRGB8888)
+  [drm] SETCRTC OK: crtc=64 fb=67 conn=33 1080x2400@60
+  [bars/drm] done: 40 frames, 0 dirtyfb errors
+  [07:04:54] PANEL TEST 2 END rc=0
+  ```
+  → ioctl 层面全部成功，但**用户确认物理屏仍是黑的**（无彩条/无亮起）。
+- **sysfs 状态（adb shell，测试启动中）**：`/sys/class/backlight/panel-backlight`：`brightness=2047 max_brightness=2047 actual_brightness=2047 bl_power=0 power/control=auto`；`/sys/class/drm/card1-DSI-1`：`dpms=On enabled=enabled status=connected modes=1080x2400`。
+- **dmesg 显示驱动日志**：probe 期 0.971s `dsi_pll_10nm_vco_prepare: *ERROR* DSI PLL(0) lock failed, status=0x00000000`；随后 `dsi0_phy_pll_out_dsiclk already disabled/unprepared`（栈 `dsi_phy_driver_probe+0x30c/0x33c`）；`msm_dsi ae94000.dsi: supply refgen not found, using dummy regulator`；`panel-oplus-ams643ye01 ... AMS643YE01 panel probed`。测试 SETCRTC 时 dmesg **无新的 msm_dsi/PLL 错误**（t>100s 过滤为 0 行）。
+- 历史对照：Round 9「screen lights up」其实是 **simpledrm + 引导器 framebuffer**（内核 log 打到面板）；Round 10 认为 probe 期 PLL lock failed 是「probe-time parent-clock check」良性。→ **msm DPU/DSI + 我们的 panel 驱动这条链还没被证明真正点亮过物理面板**。
+- panel 驱动 `panel-oplus-ams643ye01.c`：cmd mode（mode_flags = NO_EOT_PACKET|CLOCK_NON_CONTINUOUS，4 lane RGB888），`prepare`: vddi(L1E 1.8V) → vdd(L8A 3.0V) → reset gpio(pm6150l GPIO3 高-低-高) → `seq_on`（43 条 DCS 命令，含 0x11 sleep out/0x2a/0x2b/0x35 TEON/0xf0 等）→ `enable`: `seq_post_on`(0x29 display on) + DCS 0x51 亮度 0x07ff → `backlight_update_status`。backlight sysfs 是我们驱动注册的 DCS 亮度（`devm_backlight_device_register "panel-backlight"`，max 2047）——**它不是硬件背光**。
+- **异常的第二次彩条**：adb shell(uid 2000) 直接 `mirror bars --secs 25 --fps 5`（DRM 打开/card1 都可，SETCRTC 打印成功、showing color bars…）→ **adb 连接随即断掉，设备从 USB 完全消失（adb/fastboot/PnP 均无）约 2 分钟未回来**。用户重新开机后设备在 fastboot（01:17:08）。怀疑重复 SETCRTC / DSI 重新启用导致内核崩溃或掉电（未留 pstore）。此前 root helper 跑 40 帧那轮设备是活的。
+- 阶段结论：DRM 软件路径已通（修 mirror 后 SETCRTC/DIRTYFB 成功），但 **DSI PHY/面板侧未真正出光**。下一步需要：(a) 给 panel 驱动/msm dsi 加 log 或 debugfs 确认 prepare/enable & DCS 写返回值、PLL 是否真锁；(b) 研究 10nm PHY 在 sm7225 上的 PLL 配置/时钟（probe 期 save_state 失败后 clk 状态是否损坏）；(c) 复核 fb_write short 原因及 fbdev damage 路径是否可出图；(d) 注意设备可能因重复 SETCRTC 崩/掉电——避免连续盲试。
+
+## 收尾
+- 设备已恢复 stock（01:19:18）：`sys.boot_completed=1`、slot `_b`、`4.19.325-cip136-st20-perf-gb68189c31d15`、persist 已清、窗口 restored（CORRECT_RESTORE_DONE）。`adb -P 5038` 能看到 stock 设备。
+- 未改 README.md（用户要求自己维护）。
+'@
