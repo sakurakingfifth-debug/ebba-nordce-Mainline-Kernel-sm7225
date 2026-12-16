@@ -57,6 +57,12 @@ v65 用 `stage_v34.sh` **从 stock 重新 staging 后再次 boot_completed=1（j
 - **真实面板**：DRM `card1-DSI-1` 其实 `status=connected enabled=enabled modes=1080x2400`；fb0 `stride=4352 virtual_size=1080,2400`。
   mirror 的 `mirror info` 报 `connector 33: GETCONNECTOR failed: Bad address` → 是 mirror 工具的 ioctl/struct 问题，需要修它才能走 DRM bars。
 
+### 2026-12-17 更新（Round 70）
+
+- **live adb 授权成功**：用 `adb -P 5038`（用我们 `~/.android/adbkey` 的自起 server；5037 是另一账户 key 0FD48291…）→ 测试启动为 `device`，`adb shell` 可用（uid 2000）。之后无需强制 fastboot，可直接 pull/logcat/input/screencap。
+- **内核版本截图**：设置 → 关于手机 → **Android version** 页：Android version 17 / LineageOS 24.0-20261207-NIGHTLY-ebba / **Kernel version `6.12.121-ebba` `#52 Tue Dec 15 11:51:53 UTC 2026`**。截图 `docs/screenshots/screen_kernel_version_6.12.121.png`。
+- **mirror 修复**：`drm_get_connector` 第二次 ioctl 未设 `props_ptr` → 内核 `put_user(prop_id, NULL)` EFAULT；补分配 props/prop_values 后 `mirror info` 正常（connector 33 type=DSI status=connected modes=1，crtc 64 1080x2400@60）。代码 `boot/hwc/mirror.c`。
+
 ## 2. 硬件 / 软件栈
 
 - 设备：OnePlus Nord CE 5G（代号 **ebba**），SoC **SM7225**（Snapdragon 750G，"lagoon"），GPU Adreno 619（freedreno **FD619**）

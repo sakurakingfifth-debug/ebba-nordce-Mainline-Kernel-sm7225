@@ -3509,3 +3509,46 @@ Mesa（26.0.8，Waydroid vendor.img）`platform_android.c`：
 3. 真实显示：DSI connector 实际 connected+enabled+1080x2400；mirror 的 `GETCONNECTOR` 返回 EFAULT 需要修 mirror 的 struct/ioctl（或改用 sysfs/DRM_IOCTL 变体），修好后能跑 DRM bars / fbdev 镜像再验证。
 4. screencap 已可用（nsenter 进 system_server 命名空间），后续 PNG 均可用此法取。
 '@
+
+
+---
+
+# Round 70 — 🎉 live adb 授权（`-P 5038`）+ **关于手机→Android version 截图显示 Kernel version 6.12.121-ebba**；mirror GETCONNECTOR EFAULT 修复
+
+## v71：mirror.c 修复（DRM GETCONNECTOR → EFAULT）
+- 根因：`drm_get_connector()` 第一次 ioctl 查 count，第二次填了 `modes_ptr`/`encoders_ptr`，但 **没有设 `props_ptr`/`prop_values_ptr`**；内核 `drm_mode_object_get_properties()` 在 `count_props>0` 时 `put_user(prop_id, NULL)` → **-EFAULT**。所以之前 `mirror info` 报 `connector 33: GETCONNECTOR failed: Bad address`，选不到 connector。
+- 修复（`work/hwc/mirror.c`）：第二次 ioctl 前分配 `uint32_t *p`（count_props）与 `uint64_t *pv`，设 `c->props_ptr` / `c->prop_values_ptr`；ioctl 后释放。重编 `mirror`（build.sh，34880B）。
+- 验证（live adb，shell）：`mirror info` →
+  ```
+  [drm] connector 33: type=DSI(16) type_id=1 status=connected(1) encoder=32 mm=68x152 modes=1
+  [drm]   encoder 32: type=6 crtc_id=64 possible_crtcs=0x3
+  [drm]   crtc 64: fb_id=0 mode_valid=1 1080x2400 1080x2400@60 clock=163070 htotal=1124 vtotal=2418 ...
+  ```
+  ✓（fb0 在 adb shell(uid 2000)下 `(no usable /dev/graphics/fb0 or /dev/fb0)` 是权限 root:graphics 0660，helper root 下可用。）
+
+## v72–v74：`adb -P 5038` 授权成功（测试启动）
+- 之前 5037 上的 adb server（PID 28064）是另一账户的，key 指纹 0FD48291…；我们恢复 stock 时该 server 失效，`adb -P 5038`（我们自起、用 ~/.android/adbkey，指纹 3672B9B4…）接管并授权了 stock。
+- 重新 staging（**这次所有 adb 命令用 `-P 5038`**！）。测试启动后：**`adb -P 5038 devices` → `03f86839 device`**（约 boot 后 2 分钟；helper 早期就写了 adb_keys/chmod）。之后 `adb shell id` = `uid=2000(shell)`；`uname -r` = **`6.12.121-ebba`**；`sys.boot_completed=1`（00:41:39）。
+- **全程不再需要强制进 fastboot**：adb 直接可用（pull/logcat/input/screencap/am start）。
+
+## 关于手机 → Android version（内核版本截图）
+- `am start -a android.settings.DEVICE_INFO_SETTINGS` 打开 MyDeviceInfoActivity（About phone）。主页面看不到 Kernel version（只有 Device name/Phone/…/Model EB2103/Android version 17/LineageOS 24.0-20261207-NIGHTLY-ebba/Uptime/Build number CP2A.260605.016）。
+- 按用户提示：**点「Android version 17」行 → SubSettings「Android version」详情页**，其中可见：
+  - Android version: 17
+  - LineageOS version: 24.0-20261207-NIGHTLY-ebba
+  - Android security update: November 1, 2026
+  - Vendor security patch level: January 1, 2026
+  - Baseband version: Unknown
+  - **Kernel version: `6.12.121-ebba` `#52 Tue Dec 15 11:51:53 UTC 2026`**
+  - Build date: Mon Dec 7 07:01:43 UTC 2026
+- 截图：`out/v74_androidver.png`（138,859B，1088x1920）；已加入仓库 `docs/screenshots/screen_kernel_version_6.12.121.png`。
+- `uname -a`：`Linux localhost 6.12.121-ebba #52 SMP PREEMPT Tue Dec 15 11:51:53 UTC 2026 aarch64 Toybox`。
+- 过程：adb `input swipe` 滚动（adb shell 的 input 工作正常；之前 nsenter input tap 不生效的原因未深究——uid 0 vs shell、display dispatch 等），`input tap 544 1470`（Android version 行中心，1088x1920 坐标）→ SubSettings。
+
+## 备注
+- 期间一次 USB 掉线（PnP 无 VID_22D9）是物理断开/供电；重连后经 fastboot 重启测试启动恢复，不必恢复 stock。
+- 下一步：测试 `mirror bars`（DRM / fbdev）把画面送到物理面板；或 fb0 write 调试；以及继续完善「可刷入」形态（把这些改动固化）。
+
+## 文件
+- helper v72（`work/boot/adbfix_real_v72.sh`；含 v66-v72 诊断/About phone/nsenter 截图等）；mirror.c/build.sh/drm_uapi.h/mirror 新版本；截图 `out/v74_androidver.png`、`out/v74_about_s1.png`、`out/v74_about_s2.png`。
+'@
