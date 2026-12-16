@@ -44,6 +44,19 @@ v65 用 `stage_v34.sh` **从 stock 重新 staging 后再次 boot_completed=1（j
 
 ---
 
+### 2026-12-17 更新（Round 69）
+
+- **真实 UI 截图已拿到**（`nsenter -t <system_server> -m -- screencap`，103 KB，1088x1920）：见 `docs/screenshots/screen_1088x1920_v67.png`。
+  画面是完整 Android UI：状态栏 7:03/电池、SetupWizard「Hi there」+ Start + Emergency call、
+  「Allow USB debugging?」对话框（指纹 0F:D4:82:91:…）、底部导航。→ SF/Mesa/SystemUI 合成全部正确。
+- **screencap 失败的原因只是 helper 的挂载命名空间**（早期 namespace 看不到后续 APEX 挂载）；nsenter 进 system_server 命名空间即可正常截图。
+- **adb unauthorized 原因进一步锁定**：adbd 以 uid 2000 运行且确实加载了 `/data/misc/adb/adb_keys`（adbd_auth 日志），
+  但 host 侧 5037 端口的 adb server 是**另一个账户**启动的，所用 key 指纹 `0FD48291…` ≠ 我们的 `3672B9B4…`（该 key 在
+  `C:\Windows\SysWOW64\config\systemprofile\.android\adbkey.pub`，无权限读）。我们自起的 `adb -P 5038` server 用我们的 key；
+  stock 恢复后 5038 已能授权。下一步：在 test boot 用 5038 server 试试（配合 helper 的 `chmod 644 adb_keys`）。
+- **真实面板**：DRM `card1-DSI-1` 其实 `status=connected enabled=enabled modes=1080x2400`；fb0 `stride=4352 virtual_size=1080,2400`。
+  mirror 的 `mirror info` 报 `connector 33: GETCONNECTOR failed: Bad address` → 是 mirror 工具的 ioctl/struct 问题，需要修它才能走 DRM bars。
+
 ## 2. 硬件 / 软件栈
 
 - 设备：OnePlus Nord CE 5G（代号 **ebba**），SoC **SM7225**（Snapdragon 750G，"lagoon"），GPU Adreno 619（freedreno **FD619**）

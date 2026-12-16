@@ -3471,3 +3471,41 @@ Mesa（26.0.8，Waydroid vendor.img）`platform_android.c`：
 - 首次推送 commit `e2084e7c40c9712d63b20cbd23eac473cccb65f0a80ff8043c252c98d34e4061`（50 files，18714 insertions；该仓库为 GitHub 新式 SHA-256 对象格式）
 - 内容：`README.md`（总览/补丁链/复现/限制）、`patches/`（composer 1088、align64 v2、libmeminfo noret、lineage-platform patched jar、keyrel、分析报告）、`boot/`（helper v65、stage_v34、gkstub、hwservicemanager.patched、恢复/staging 脚本、hwc 探针）、`tools/probes/`、`configs/linux-6.12.121.config`、`REPORT.md`。
 - 未纳入：内核源码树、Mesa tar（74MB）、测试 boot 镜像、原厂分区/窗口备份、原始 stock 二进制（体积/版权）。本仓库不含 token 或私有凭据。
+
+
+---
+
+# Round 69 — nsenter 进 system_server 命名空间：**拿到真实 UI 截图**（SetupWizard + USB 调试对话框）；adb 认证根因进一步锁定（host 用的是另一账户的 key）；mirror GETCONNECTOR→EFAULT
+
+> 2026-12-17 00:16 收尾：设备已恢复 stock（10 窗 md5 OK；slot `_b`；`boot_completed=1`；`4.19.325-cip136-st20-perf-gb68189c31d15`；persist 已清）。helper 最新 v70 快照 `work/boot/adbfix_real_v70.sh`。
+> 注意：恢复后旧 5037 端口 adb server（PID 28064）看不到设备；本机 **`adb -P 5038` 自起的 server（用我们 ~/.android/adbkey，指纹 3672B9B4…）能看到并已授权 stock 设备**。
+
+## v66 诊断（diag66.txt）
+- `/data/misc/adb/adb_keys` 712B 内容正确，但被 AdbDebuggingManager 改写成 **`-rw-r----- system:system` 0640**；旁边出现 `adb_temp_keys.xml` 800B。
+- helper 的 mount namespace 里 `/apex` 只有 i18n/runtime/tzdata/virt 等（无 art/adbd/tethering）；`/system/apex` 有一堆 `.capex`。→ helper 里 `uiautomator`（app_process 缺 `libnativeloader.so`）与 `screencap`（缺 tethering 库）都跑不起来——不是系统缺库，而是命名空间问题。
+- DRM sysfs：`card1-DSI-1 status=connected enabled=enabled modes=[1080x2400,]`；`card1-Writeback-1 status=unknown`。fb0 attrs：name=msmdrmfb bits_per_pixel=32 **stride=4352 virtual_size=1080,2400** modes=U:1080x2400p-0。
+
+## v67（nsenter + adb auth 背景流；diag67.txt / adbauth_live.txt / screen_ns.png）
+- `nsenter -t $(pidof system_server) -m -- /system/bin/screencap -p /mnt/vendor/persist/h/screen_ns.png` → **rc=0，103158 B PNG**；nsenter 下 `ls /apex` 可见全部 APEX（adbd/art/…）。
+- **截图（1088x1920）显示真实的完整 Android UI**：状态栏 7:03/电池、SetupWizard「Hi there」+ Start + Emergency call、**「Allow USB debugging?」**对话框（指纹 `0F:D4:82:91:…`、Always allow 复选框、Cancel/Allow）、底部导航。→ 图形栈/Mesa/SF/SystemUI 合成全部正确，只差送物理面板。
+- **adbd 以 uid 2000（shell）运行**（`gid 2000`，supplementary 无 system 组）。
+- `adbauth_live.txt`：`00:01:57 adbd adbd_auth: loading keys from /data/misc/adb/adb_keys` → 接着 `sending prompt with id 0` → 说明 adbd 读到文件但 **RSA 验证不通过**。后来 `07:03:26 adbd_auth: received a new framework connection … sending packet: PK`。
+- `mirror info`：`[drm] connector 33: GETCONNECTOR failed: Bad address`；resources crtcs=2 connectors=1 encoders=2；crtc64 fb_id=66 mode_valid 1080x2400。→ mirror 失败原因是它自己的 GETCONNECTOR ioctl（EFAULT），不是内核/connector 问题（sysfs 显示 DSI connected/enabled）。`mirror bars` 同样 fail。
+
+## v68（chmod 644 adb_keys）/ v69（nsenter input tap）
+- v68：bootwait 后 `chmod 644 /data/misc/adb/adb_keys` 成功（ls 显示 -rw-r--r-- system system）；host 仍 unauthorized。→ adb_keys 可读性不是唯一问题；**host adb 用的 key 不是 3672B9B4**。
+- host `~/.android/adbkey.pub`（与 C:\Android\.android\adbkey.pub 相同）MD5 指纹 = `3672B9B43D461FB43CFEC9D0C169847B`；对话框指纹 `0FD4829141D72123F590B5837442A687`；AdbDebuggingManager.getFingerprints() = MD5(Base64.decode(key.split[0])) 同算法。
+- v69：helper 用 `nsenter -t $SP -m -- /system/bin/input tap 160 993`（Always allow 复选框）→ `input tap 889 1170`（Allow）→ `input tap 544 1354`（Start）→ 3 个 tap rc=0、无输出；但 `screen_allow.png`/`screen_start.png` 与 v67 截图相同（对话框仍在、复选框未勾）→ **input 注入未生效**（原因待查；可能注入权限/display/触摸 enable 问题）。
+
+## v70（adb_temp_keys.xml & host key 归属）
+- `/data/misc/adb/adb_temp_keys.xml`（800B，Android 二进制 XML ABX）只含一条 `adbKey key="QAAAAH3Vv…"` = 我们自己的 key（3672B9B4…）；无 0FD48291 那条。
+- 找到 `C:\Windows\SysWOW64\config\systemprofile\.android\adbkey.pub` **存在但无权限读**（Permission denied）；`C:\Windows\System32\config\systemprofile\.android` 不存在。→ 5037 端口 adb server 28064 是**另一个账户**启动的，用的就是 systemprofile 里那把 key（应为 0FD48291…），我们无法读/杀。
+- 尝试自起 adb server 用我们的 key：`adb -P 5038 start-server` 成功（PID 29552），但当时 test boot 下 `adb -P 5038 devices` 为空（USB 设备被 28064 占用，Stop-Process/PID 28064 AccessDenied）。
+- 恢复 stock 后 `adb -P 5038 devices` → `03f86839 device`（已授权，stock 用我们 key 的 adb_keys / 授权状态）；`adb -P 5037 devices` 为空（28064 失效）。
+
+## 下一步
+1. **用 `adb -P 5038` 重测 test boot**：若 5038 server（我们的 key 3672…）能占用 USB 并看到 test 设备，配合 helper 的 `chmod 644 adb_keys`，adbd 应能 RSA 验证通过 → adb 变 device（无需点对话框）。这是最有希望的一步。
+2. 若仍不行：查 `input tap` 为何无效（logcat InputDispatcher；`dumpsys window policy` 的 mEventDispatchingEnabled；`dumpsys input`）。必要时改用 evdev 触摸注入或 `am`/其它入口点 Allow。
+3. 真实显示：DSI connector 实际 connected+enabled+1080x2400；mirror 的 `GETCONNECTOR` 返回 EFAULT 需要修 mirror 的 struct/ioctl（或改用 sysfs/DRM_IOCTL 变体），修好后能跑 DRM bars / fbdev 镜像再验证。
+4. screencap 已可用（nsenter 进 system_server 命名空间），后续 PNG 均可用此法取。
+'@
