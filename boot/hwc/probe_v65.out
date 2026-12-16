@@ -1,0 +1,211 @@
+[07:03:51] ===== HWC PROBE start Mon Dec  7 07:03:51 GMT 2026 =====
+[07:03:51] stage=/mnt/vendor/persist/hwc mirror=/mnt/vendor/persist/hwc/mirror
+[07:03:51] STAGE 0 snapshot
+-- props
+[init.svc.surfaceflinger]: [running]
+[init.svc.vendor.qti.hardware.display.allocator]: [running]
+[init.svc.vendor.qti.hardware.display.composer]: [running]
+[persist.graphics.egl]: [mesa]
+[ro.debuggable]: [0]
+[ro.hardware.egl]: [adreno]
+[ro.hardware.vulkan]: [adreno]
+[sys.boot_completed]: [1]
+[vendor.display.enable_null_display]: [1]
+-- /dev/dri /dev/fb /dev/graphics
+total 0
+crw-rw-rw- 1 root graphics 226,   1 1970-01-01 00:00 card1
+crw-rw-rw- 1 root graphics 226, 128 1970-01-01 00:00 renderD128
+ls: /dev/fb*: No such file or directory
+
+crw-rw---- 1 root graphics 29,   0 1970-01-01 00:00 /dev/graphics/fb0
+
+/dev/graphics:
+total 0
+crw-rw---- 1 root graphics 29,   0 1970-01-01 00:00 fb0
+-- /sys/class/graphics + /proc/fb
+/sys/class/graphics/fb0 name=msmdrmfb
+/sys/class/graphics/fbcon name=
+0 msmdrmfb
+-- backlight
+/sys/class/backlight/panel-backlight brightness=2047/2047
+-- services
+1	SurfaceFlinger: [android.ui.ISurfaceComposer]
+2	SurfaceFlingerAIDL: [android.gui.ISurfaceComposer]
+-- ps
+system          2656       1   11003908   9180 binder_ioctl_write_read 0 S vendor.qti.hardware.display.allocator-service
+system          2946       1   11086944  18324 binder_ioctl_write_read 0 S vendor.qti.hardware.display.composer-service
+system          2966       1   11629264  91052 do_epoll_wait       0 S surfaceflinger
+-- SF --display-id
+Display 4630946706660803329 (HWC display 0): port=1 pnpId=QCM screenPartStatus=UNSUPPORTED displayName=""
+-- SF key lines
+Display identification data:
+Display 4630946706660803329 (HWC display 0): port=1 pnpId=QCM screenPartStatus=UNSUPPORTED displayName=""
+DisplayColorSetting: Managed
+Display 4630946706660803329 color modes:
+Active Layers - layers with client handles (count = 76)
+Display 4630946706660803329 HWC layers (top to bottom):
+Displays (1 entries)
+Display 4630946706660803329
+Display 4630946706660803329 (physical, "")
+EGL implementation : 1.5 Android META-EGL
+GLES: freedreno, FD619, OpenGL ES 3.2 Mesa 26.0.8
+-- dmesg (tail, drm/msm/dsi/fb) 
+[    1.317535] dsi0_phy_pll_out_dsiclk already unprepared
+[    1.505658] dsi_phy_driver_probe+0x30c/0x33c
+[    1.814500] msm_dsi ae94000.dsi: supply refgen not found, using dummy regulator
+[    1.821829] /soc/display-subsystem@ae00000/dsi@ae94000: Fixed dependency cycle(s) with /soc/display-subsystem@ae00000/dsi@ae94000/panel@0
+[    1.834690] /soc/display-subsystem@ae00000/dsi@ae94000/panel@0: Fixed dependency cycle(s) with /soc/display-subsystem@ae00000/dsi@ae94000
+[    1.848438] msm_dpu ae01000.display-controller: bound ae94000.dsi (ops dsi_ops)
+[    1.884475] msm_dpu ae01000.display-controller: bound 3d00000.gpu (ops a3xx_ops)
+[    1.918799] [drm:dpu_kms_hw_init:1108] dpu hardware revision:0x60040000
+[    1.921983] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] loaded qcom/a630_sqe.fw from new location
+[    1.922318] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] loaded qcom/a619_gmu.bin from new location
+[    2.448554] fb0: Framebuffer is not in virtual address space.
+[    2.588728] msm_dpu ae01000.display-controller: [drm] fb0: msmdrmfb frame buffer device
+[    2.590443] panel-oplus-ams643ye01 ae94000.dsi.0: AMS643YE01 panel probed
+[    2.591308] probe of ae94000.dsi.0 returned 0 after 743672 usecs
+[    2.592207] probe of ae94000.dsi returned 0 after 778190 usecs
+[    3.545051] fb0: Framebuffer is not in virtual address space.
+[    4.262528] init: Parsing file /system/etc/init/odsign.rc...
+[   30.831561] init: starting service 'odsign'...
+[   30.861897] init: ... started service 'odsign' has pid 561
+[   35.943291] init: Wait for property 'odsign.key.done=1' took 5070ms
+[   36.040135] init: Sending SIGKILL to service 'odsign' (pid 561) process group...
+[   36.070818] init: Control message: Processed ctl.stop for 'odsign' from pid: 561 (/system/bin/odsign)
+[   36.087330] init: Service 'odsign' (pid 561) received SIGKILL
+[   36.106812] init: Sending SIGKILL to service 'odsign' (pid 561) process group...
+[   39.093174] init: start_waiting_for_property("odsign.verification.done", "1"): already set
+--
+[07:03:58] STAGE 1 mirror selftest
+[selftest] uid=0 sizeof: res=64 connector=80 encoder=20 crtc=104 mode=68
+[selftest] fb_cmd2=104 dirty=24 create_dumb=32 map_dumb=16 atomic=56
+[selftest] ioctl DIRTYFB=0xc01864b1 SETCRTC=0xc06864a2 CREATE_DUMB=0xc02064b2 ADDFB2=0xc06864b8
+[selftest] expected: res=64 connector=80 encoder=20 crtc=104 mode=68 cmd2=104 dirty=24 dumb=32 map=16 atomic=56
+[selftest] PF=1 2 3 4 5 raw_bpp(1)=4
+[07:03:59] STAGE 2 mirror info
+== mirror info ==
+[sys] uid=0 euid=0
+[sys] /dev/dri:
+[sys]   card1
+[sys]   renderD128
+[sys] /proc/fb:
+[sys]   0 msmdrmfb
+[drm] version: 1.12.0 name='msm' date='0' desc='MSM Snapdragon DRM'
+[drm] caps: DUMB_BUFFER=1 PRIME=0x3(import=1 export=2) ADDFB2_MODIFIERS=1
+[drm] DRM master acquired on /dev/dri/card1
+[drm] resources: fbs=0 crtcs=2 connectors=1 encoders=2 max=5120x4096
+[drm] connector 33: GETCONNECTOR failed: Bad address
+[drm] crtcs:
+[drm]   crtc 64: fb_id=66 mode_valid=1 1080x2400 1080x2400@60 clock=163070 htotal=1124 vtotal=2418 flags=0x0 type=0x48 connectors: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+[drm]   crtc 65: fb_id=0 mode_valid=0 (no mode) connectors: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+[drm] connectors: 33 
+[drm] crtcs: 64 65 
+[drm] encoders: 32 34 
+[fb] fbdev scan:
+[fb]   fb0 name='msmdrmfb' node=/dev/graphics/fb0 1080x2400 (virtual 1080x2400) bpp=32 line=4352 smem_len=10444800
+[fb]     red=16/8 green=8/8 blue=0/8 transp=0/0 yoffset=0
+[fb] backlight sysfs:
+[fb]   panel-backlight brightness=2047
+[07:03:59] PANEL TEST 1 (fbdev bars) START 8s — look at the panel
+[fb] /dev/graphics/fb0: fix.id='msmdrmfb' 1080x2400 (virtual 1080x2400) bpp=32 line=4352 smem_len=10444800 layout=XRGB8888 (BGRX bytes)
+[bars/fbdev] showing color bars 1080x2400 for 8 s @ 5 fps ...
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[fb] short write 10367952/10444800
+[bars/fbdev] done: 41 frames
+[07:04:07] PANEL TEST 1 END rc=0
+[07:04:08] PANEL TEST 2 (DRM card1 bars) START 8s — look at the panel
+[drm] no usable connector found (want DSI with modes; check --connector)
+[drm] DRM master acquired on /dev/dri/card1
+[drm] resources: crtcs=2 connectors=1 encoders=2
+[07:04:08] PANEL TEST 2 END rc=1
+[07:04:09] STAGE 3 screencap (timeout 12s) -> /mnt/vendor/persist/hwc/shot.raw
+[07:04:21] screencap exited rc=1 size=0
+-- screencap stderr
+CANNOT LINK EXECUTABLE "/system/bin/screencap": library "libcom.android.tethering.connectivity_native.so" not found: needed by /system/lib64/libandroid.so in namespace (default)
+[07:04:21] no usable shot.raw -> skipping PANEL TEST 3/4
+[07:04:21] STAGE 5 final snapshot
+-- ps
+system          2946       1   11086944  18324 binder_ioctl_write_read 0 S vendor.qti.hardware.display.composer-service
+system          2966       1   11629264  91692 do_epoll_wait       0 S surfaceflinger
+-- props
+1
+running
+running
+-- files in /mnt/vendor/persist/hwc
+total 2852
+-rwxr-xr-x 1 root root  763920 2026-12-16 15:01 composer.pad1088
+-rwxr-xr-x 1 root root 1697312 2026-12-16 15:01 gkstub
+-rw-r--r-- 1 root root     103 1970-01-01 00:01 gkstub.log
+-rwxr-xr-x 1 root root     641 2026-12-16 15:01 hwc_daemon.sh
+-rwxr-xr-x 1 root root    7768 2026-12-16 15:01 hwc_probe.sh
+-rwxr-xr-x 1 root root   99912 2026-12-16 15:01 hwservicemanager.patched
+-rwxr-xr-x 1 root root   68160 2026-12-16 15:01 libgrallocutils.align64.so
+-rwxr-xr-x 1 root root  161880 2026-12-16 15:01 libmeminfo.noret.so
+-rwxr-xr-x 1 root root   34816 2026-12-16 15:01 mirror
+-rw-r--r-- 1 root root    8491 2026-12-07 07:04 probe.out
+-rw-r--r-- 1 root root     178 2026-12-07 07:04 screencap.stderr
+-rw-r--r-- 1 root root       0 2026-12-07 07:04 shot.raw
+-- crash tail
+01-01 00:01:36.667  2348  2348 F DEBUG   : Cmdline: /vendor/bin/hw/vendor.qti.hardware.display.composer-service
+01-01 00:01:37.133  2375  2375 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 2375 (cnd), pid 2375 (cnd)
+01-01 00:01:37.278  2394  2394 F DEBUG   : Cmdline: /system/vendor/bin/cnd
+01-01 00:01:37.278  2394  2394 F DEBUG   : Abort message: 'Scudo ERROR: invalid chunk state when deallocating address 0x200e2b30a8099a0'
+01-01 00:01:39.301   930   930 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x940001c614000013 in tid 930 (imsrcsd), pid 930 (imsrcsd)
+01-01 00:01:39.410  2478  2478 F DEBUG   : Cmdline: /vendor/bin/imsrcsd
+01-01 00:01:41.895  2689  2717 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 2717 (surfaceflinger), pid 2689 (surfaceflinger)
+-- dmesg tail (gfx)
+[  308.855557] init: starting service 'exec 148 (/system/bin/flags_health_check UPDATABLE_CRASHING)'...
+[  308.860032] libprocessgroup: Created cgroup /sys/fs/cgroup/system/uid_1000/pid_36002
+[  308.891303] init: ... started service 'exec 148 (/system/bin/flags_health_check UPDATABLE_CRASHING)' has pid 36002
+[  308.891386] init: SVC_EXEC service 'exec 148 (/system/bin/flags_health_check UPDATABLE_CRASHING)' pid 36002 (uid 1000 gid 1000+0 context default) started; waiting...
+[  308.891847] servicemanager: Caller(pid=3492,uid=1000,sid=u:r:system_server:s0) Since 'android.hardware.biometrics.face.IFace/default' could not be found trying to start it as a lazy AIDL service. (if it's not configured to be a lazy service, it may be stuck starting or still starting).
+[  308.892527] init: Control message: Could not find 'aidl/android.hardware.biometrics.face.IFace/default' for ctl.interface_start from pid: 316 (/system/bin/servicemanager)
+[  308.912992] servicemanager: Caller(pid=3492,uid=1000,sid=u:r:system_server:s0) Tried to start aidl service android.hardware.biometrics.face.IFace/default as a lazy service, but was unable to. Usually this happens when a service is not installed, but if the service is intended to be used as a lazy service, then it may be configured incorrectly.
+[  308.949053] init: Service 'exec 148 (/system/bin/flags_health_check UPDATABLE_CRASHING)' (pid 36002) exited with status 0 waiting took 0.089000 seconds
+[  308.949100] init: Sending SIGKILL to service 'exec 148 (/system/bin/flags_health_check UPDATABLE_CRASHING)' (pid 36002) process group...
+[  308.949658] libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_1000/pid_36002
+[  309.696903] logd: logdr: UID=0 GID=0 PID=36592 n tail=500 logMask=8 pid=0 start=0ns deadline=0ns
+[  309.892838] servicemanager: Caller(pid=3492,uid=1000,sid=u:r:system_server:s0) Since 'android.hardware.biometrics.face.IFace/default' could not be found trying to start it as a lazy AIDL service. (if it's not configured to be a lazy service, it may be stuck starting or still starting).
+[  309.893881] init: Control message: Could not find 'aidl/android.hardware.biometrics.face.IFace/default' for ctl.interface_start from pid: 316 (/system/bin/servicemanager)
+[  309.914750] servicemanager: Caller(pid=3492,uid=1000,sid=u:r:system_server:s0) Tried to start aidl service android.hardware.biometrics.face.IFace/default as a lazy service, but was unable to. Usually this happens when a service is not installed, but if the service is intended to be used as a lazy service, then it may be configured incorrectly.
+[  310.589815] logd: logdr: UID=0 GID=0 PID=37209 n tail=120 logMask=10 pid=0 start=0ns deadline=0ns
+[07:04:22] ===== HWC PROBE end Mon Dec  7 07:04:22 GMT 2026 =====
