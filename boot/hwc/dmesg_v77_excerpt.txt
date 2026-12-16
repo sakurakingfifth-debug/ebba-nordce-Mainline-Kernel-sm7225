@@ -1,0 +1,31 @@
+[    0.982933] msm_dsi_phy ae94400.phy: PLL(0) vco_prepare enter
+[    0.988658] msm_dsi_phy ae94400.phy: [drm:dsi_pll_10nm_vco_prepare] *ERROR* DSI PLL(0) lock failed, status=0x00000000
+[    0.989265] msm_dsi_phy ae94400.phy: [drm:dsi_pll_10nm_vco_prepare] *ERROR* PLL(0) lock failed
+[    1.825899] msm_dsi ae94000.dsi: supply refgen not found, using dummy regulator
+[    2.167035] panel-oplus-ams643ye01 ae94000.dsi.0: ams get_modes called
+[    2.186872] msm_dsi_phy ae94400.phy: msm_dsi_phy_enable: phy enabled ok (usecase=0)
+[    2.187580] msm_dsi_phy ae94400.phy: PLL(0) vco_prepare enter
+[    2.187734] msm_dsi_phy ae94400.phy: PLL(0) lock OK (vco rate 1956839941)
+[    2.187794] msm_dsi_phy ae94400.phy: PLL(0) vco_prepare enter
+[    2.187944] msm_dsi_phy ae94400.phy: PLL(0) lock OK (vco rate 1956839941)
+[    2.187986] msm_dsi_phy ae94400.phy: PLL(0) vco_prepare enter
+[    2.188137] msm_dsi_phy ae94400.phy: PLL(0) lock OK (vco rate 1956839941)
+[    2.188185] msm_dsi_phy ae94400.phy: PLL(0) vco_prepare enter
+[    2.188336] msm_dsi_phy ae94400.phy: PLL(0) lock OK (vco rate 1956839941)
+[    2.210696] panel-oplus-ams643ye01 ae94000.dsi.0: ams prepare: enter (vddi=00000000f36dbc60 vdd=000000009a11a642 reset=00000000964baab6)
+[    2.416901] panel-oplus-ams643ye01 ae94000.dsi.0: ams prepare: seq_on ok (359 bytes)
+[    2.416965] panel-oplus-ams643ye01 ae94000.dsi.0: ams enable: enter
+[    2.440627] panel-oplus-ams643ye01 ae94000.dsi.0: ams enable: post_on ok, brightness(0x51) ret=8
+[    2.440891] panel-oplus-ams643ye01 ae94000.dsi.0: ams enable: done
+[    2.624668] panel-oplus-ams643ye01 ae94000.dsi.0: ams get_modes called
+[   28.570943] [drm:dpu_crtc_frame_event_cb] *ERROR* crtc64 event 1 overflow
+[   29.104730] [drm:_dpu_encoder_phys_cmd_wait_for_idle] *ERROR* id:32 pp:0 kickoff timeout 0 cnt 1 koff_cnt 0
+[   29.111916] [drm:dpu_encoder_phys_cmd_prepare_for_kickoff] *ERROR* failed wait_for_idle: id:32 ret:-110 pp:0
+[   37.151171] init: Command 'exec_start bpfloader' action=load-bpf-programs (/system/etc/init/netbpfload.rc:47) took 101ms and succeeded
+[   38.726919] init: Command 'exec_start netd1shot' action=load-bpf-programs (/system/etc/init/netbpfload.rc:58) took 90ms and succeeded
+[   38.948470] init: Command 'start netd' action=load-bpf-programs (/system/etc/init/netbpfload.rc:59) took 110ms and succeeded
+[  293.506072] panel-oplus-ams643ye01 ae94000.dsi.0: ams get_modes called
+[  293.539367] panel-oplus-ams643ye01 ae94000.dsi.0: ams get_modes called
+[  304.779366] SELinux: avc:  denied  { find } for pid=32961 uid=0 name=dreams scontext=u:r:kernel:s0 tcontext=u:object_r:dreams_service:s0 tclass=service_manager permissive=1
+[  324.571147] panel-oplus-ams643ye01 ae94000.dsi.0: ams get_modes called
+[  333.952236] panel-oplus-ams643ye01 ae94000.dsi.0: ams get_modes called

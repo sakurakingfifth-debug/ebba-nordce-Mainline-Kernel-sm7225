@@ -1,0 +1,115 @@
+--- a/panel-oplus-ams643ye01.c
++++ b/panel-oplus-ams643ye01.c
+@@ -100,8 +100,10 @@
+ 
+ 		ret = mipi_dsi_dcs_write(dsi, data[0], dlen > 1 ? data + 1 : NULL,
+ 					 dlen > 1 ? dlen - 1 : 0);
+-		if (ret < 0)
+-			return ret;
++		if (ret < 0) {
++			dev_err(&dsi->dev, "ams_send_stream: DCS %02x failed ret=%d\n", data[0], ret);
++			return ret;
++		}
+ 		if (wait)
+ 			msleep(wait);
+ 		off += 4 + dlen;
+@@ -137,6 +139,8 @@
+ 	if (ctx->prepared)
+ 		return 0;
+ 
++	dev_info(&dsi->dev, "ams prepare: enter (vddi=%p vdd=%p reset=%p)\n",
++		 ctx->supply_vddi, ctx->supply_vdd, ctx->reset_gpio);
+ 	if (ctx->supply_vddi) {
+ 		ret = regulator_set_voltage(ctx->supply_vddi, 1800000, 1800000);
+ 		if (ret)
+@@ -165,8 +169,11 @@
+ 	}
+ 
+ 	ret = ams_send_stream(dsi, seq_on, sizeof(seq_on));
+-	if (ret < 0)
++	if (ret < 0) {
++		dev_err(&dsi->dev, "ams prepare: seq_on failed ret=%d\n", ret);
+ 		return ret;
++	}
++	dev_info(&dsi->dev, "ams prepare: seq_on ok (%zu bytes)\n", sizeof(seq_on));
+ 
+ 	ctx->prepared = true;
+ 	return 0;
+@@ -181,18 +188,23 @@
+ 	if (ctx->enabled)
+ 		return 0;
+ 
++	dev_info(&ctx->dsi->dev, "ams enable: enter\n");
+ 	ret = ams_send_stream(ctx->dsi, seq_post_on, sizeof(seq_post_on));
+-	if (ret < 0)
++	if (ret < 0) {
++		dev_err(&ctx->dsi->dev, "ams enable: seq_post_on failed ret=%d\n", ret);
+ 		return ret;
++	}
+ 
+ 	/* default brightness: max (11-bit panel scale) */
+ 	payload[0] = 0x07;
+ 	payload[1] = 0xff;
+-	mipi_dsi_dcs_write(ctx->dsi, MIPI_DCS_SET_DISPLAY_BRIGHTNESS,
++	ret = mipi_dsi_dcs_write(ctx->dsi, MIPI_DCS_SET_DISPLAY_BRIGHTNESS,
+ 			   payload, sizeof(payload));
++	dev_info(&ctx->dsi->dev, "ams enable: post_on ok, brightness(0x51) ret=%d\n", ret);
+ 
+ 	ctx->enabled = true;
+ 	backlight_update_status(ctx->backlight);
++	dev_info(&ctx->dsi->dev, "ams enable: done\n");
+ 	return 0;
+ }
+ 
+@@ -204,6 +216,7 @@
+ 	if (!ctx->enabled)
+ 		return 0;
+ 
++	dev_info(&ctx->dsi->dev, "ams disable: enter\n");
+ 	ctx->enabled = false;
+ 	ret = ams_send_stream(ctx->dsi, seq_off, sizeof(seq_off));
+ 	return ret;
+@@ -216,6 +229,7 @@
+ 	if (!ctx->prepared)
+ 		return 0;
+ 
++	dev_info(&ctx->dsi->dev, "ams unprepare: enter\n");
+ 	ctx->prepared = false;
+ 	if (ctx->reset_gpio) {
+ 		gpiod_set_value(ctx->reset_gpio, 0);
+@@ -233,6 +247,7 @@
+ {
+ 	struct drm_display_mode *mode;
+ 
++	dev_info(&to_ams_panel(panel)->dsi->dev, "ams get_modes called\n");
+ 	mode = drm_mode_duplicate(connector->dev, &ams_mode);
+ 	if (!mode)
+ 		return -ENOMEM;
+--- a/dsi_phy.c
++++ b/dsi_phy.c
+@@ -794,6 +794,7 @@
+ 		}
+ 	}
+ 
++	dev_info(dev, "%s: phy enabled ok (usecase=%d)\n", __func__, phy->usecase);
+ 	return 0;
+ 
+ pll_restor_fail:
+--- a/dsi_phy_10nm.c
++++ b/dsi_phy_10nm.c
+@@ -337,6 +337,7 @@
+ 	struct device *dev = &pll_10nm->phy->pdev->dev;
+ 	int rc;
+ 
++	dev_info(dev, "PLL(%d) vco_prepare enter\n", pll_10nm->phy->id);
+ 	dsi_pll_enable_pll_bias(pll_10nm);
+ 	if (pll_10nm->slave)
+ 		dsi_pll_enable_pll_bias(pll_10nm->slave);
+@@ -364,6 +365,7 @@
+ 	}
+ 
+ 	pll_10nm->phy->pll_on = true;
++	dev_info(dev, "PLL(%d) lock OK (vco rate %lu)\n", pll_10nm->phy->id, pll_10nm->vco_current_rate);
+ 
+ 	dsi_pll_enable_global_clk(pll_10nm);
+ 	if (pll_10nm->slave)

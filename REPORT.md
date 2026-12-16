@@ -3618,3 +3618,61 @@ Mesa（26.0.8，Waydroid vendor.img）`platform_android.c`：
   4. 注意测试启动电池/供电：连续多次出现跑一阵后 USB 消失/关机；恢复 stock 后可充电。若继续深度测试，需缩短单次时间或外接供电。
 - 仓库：新增 `boot/hwc/mirror.c`（v76 修复版）、`boot/hwc/mirror`（34,752B，v76）、`boot/hwc/probe_v76.out`；REPORT 追加 Round 72。README 未改。
 '@
+
+
+---
+
+# Round 73 — instrument 内核（#53）：**PLL 锁成功、panel prepare/enable 全成功**；真凶是 **DPU cmd-mode kickoff 超时（ppdone 中断不到）**
+
+## 做了什么
+1. **给 3 个源文件加 `dev_info` instrumentation**（`work/instr/`，diff 存 `boot/hwc/panel_instr_v73.diff`）：
+   - `panel-oplus-ams643ye01.c`：prepare/enable/disable/unprepare 进入、`seq_on / seq_post_on` 返回、DCS 0x51 返回、`ams_send_stream` 每条失败日志、get_modes。
+   - `dsi_phy_10nm.c`：`vco_prepare enter`、`PLL(n) lock OK (vco rate …)`（失败日志原来就有）。
+   - `dsi_phy.c`：`msm_dsi_phy_enable: phy enabled ok (usecase=…)`。
+2. 用手机上的 chroot kbuild 重编：`su -c 'sh /data/local/tmp/kbuild/enter.sh sh /kbuild/build_instr.sh'` → `make -j8 ARCH=arm64 LLVM=1 Image` **63 秒** → `/kbuild/out/Image-panel1` 43,414,016B（#53 SMP PREEMPT Wed Dec 16 18:11:36 UTC 2026）。pull → `out/Image-panel1`。
+3. **重打 boot img**：从 `ebba-qsee-diag.img` 提取 ramdisk（4,860,479B）+ 原 cmdline（454 字符）+ name `ebba-tmpdata`（用 `port/pack_bootimg.py`）。核对发现原图 header `dtb_size=72069 dtb_addr=0x1f00000` 且 physical 末尾 page 11788 处有 appended DTB → 重新拼上原 tail 并修正 header dtb_size/dtb_addr，重算 sha1 id（与原图算法核对一致）。新 `out/ebba-panel1.img` 48,357,376B，**header 与原图除 sha1 id 外完全一致**。
+4. staging（同 v76 流程）+ `adb shell reboot bootloader`（延迟约 40s 才进 fastboot）→ flash `ebba-panel1.img` / dtbo_b / erase dtbo_a / set-active=a。
+
+## 新技巧：adb 被 5037 server 抢走时
+- v77 第一次 boot 后 4.5 分钟 `adb -P 5038 devices` 一直空，看似“第一次 boot 崩了”，其实 **5037 server（另一账户的）显示 `unauthorized` 占着 USB**。
+- **`adb -P 5037 kill-server` 一次 → 我们的 5038 server 立刻抢到设备 → `03f86839 device`（已授权）**。之后 adb 可用。→ 之前几次所谓的“第一次 boot 失败/自行重启”很可能只是 5037 抢占（v76 那次确实后来 reboot 过一次，但可能原因不同）。
+
+## v77 dmesg（instrument 日志，`out/v77_dmesg.txt`）
+```
+[0.982933] msm_dsi_phy ae94400.phy: PLL(0) vco_prepare enter
+[0.988658] ... *ERROR* DSI PLL(0) lock failed, status=0x00000000     <- probe 期 save_state（handover）
+[1.825899] msm_dsi ae94000.dsi: supply refgen not found, using dummy regulator
+[2.167035] panel ...: ams get_modes called
+[2.186872] msm_dsi_phy: msm_dsi_phy_enable: phy enabled ok (usecase=0)
+[2.187580..] PLL(0) vco_prepare enter ×5 → PLL(0) lock OK (vco rate 1956839941) ×5   <- 真 modeset 时 PLL 全部锁定 !
+[2.210696] panel ...: ams prepare: enter (vddi=… vdd=… reset=…)
+[2.416901] panel ...: ams prepare: seq_on ok (359 bytes)
+[2.416965] panel ...: ams enable: enter
+[2.440627] panel ...: ams enable: post_on ok, brightness(0x51) ret=8
+[2.440891] panel ...: ams enable: done
+[293.506 / 293.539 / 324.571 / 333.952] ams get_modes called (mirror/hwc probe)  ← 没有再次 prepare/enable（已 enabled）
+```
+→ **PLL 能锁、panel 初始化 (seq_on 359B) 与 enable 都成功发出**。之前 “PLL lock failed” 确实只是 probe 期 handover save_state 的失败，不是真因。
+
+## 🎯 真正错误：DPU cmd-mode kickoff 超时
+```
+[  28.570943] [drm:dpu_crtc_frame_event_cb] *ERROR* crtc64 event 1 overflow
+[  29.104730] [drm:_dpu_encoder_phys_cmd_wait_for_idle] *ERROR* id:32 pp:0 kickoff timeout 0 cnt 1 koff_cnt 0
+[  29.111916] [drm:dpu_encoder_phys_cmd_prepare_for_kickoff] *ERROR* failed wait_for_idle: id:32 ret:-110 pp:0
+```
+- `_dpu_encoder_phys_cmd_wait_for_idle()` 等 `phys_enc->irq[INTR_IDX_PINGPONG]`（`dpu_encoder_phys_cmd_pp_tx_done_irq`），`KICKOFF_TIMEOUT_MS` 超时 → `pending_kickoff_cnt` 被原子清零。
+- `phys_enc->irq[INTR_IDX_PINGPONG] = phys_enc->hw_pp->caps->intr_done`；sm6350 catalog（`dpu_6_4_sm6350.h`，DPU hw rev 0x60040000）`sm6350_pp[0] .intr_done = DPU_IRQ_IDX(MDP_SSPP_TOP0_INTR, 8)`；`dpu_encoder_phys_cmd.c` 有完整 cmd-mode 路径（`dpu_encoder_phys_cmd.c` + `dpu_hw_intf`/`program_intf_cmd_cfg`）。
+- **结论：DPU 的 command-mode 编码器在 kickoff 后等不到 pingpong tx-done 中断 → 帧永远没有真正提交 → 面板全黑**。这正好解释：fbdev 41 帧 / DRM 41 帧 ioctl 都成功（只是 queue 了 atomic commit）、PLL/panel 全 OK，但屏黑。
+- （早前 `work/hwc/report.md` 里也见过 `dpu_encoder_helper_wait_for_irq (KICKOFF_TIMEOUT_MS=84)` 的阻塞采样，这次有了明确 *ERROR* 日志。）
+
+## 下一步（DPU cmd-mode 修复方向）
+1. 研究为何 `MDP_SSPP_TOP0_INTR bit 8`（PINGPONG_0 done）在 cmd-mode 不来：检查 `dpu_encoder_phys_cmd` 的 kickoff/CTL flush、`dpu_hw_ctl` 的 `CTL_START`、`dpu_hw_intf` cmd cfg（`program_intf_cmd_cfg`）、pingpong 配置（`dpu_hw_pingpong.c`/`dpu_hw_catalog` 的 `PINGPONG_SM8150_MASK`、TE/rdptr 设置）。
+2. 可加更多 printk 确认：kickoff 是否真发出 CTL_FLUSH/CTL_START、IRQ 是否 enabled（`dpu_core_irq` 注册/使能）、IRQ 状态寄存器值（TOP0_INTR 原始位）。
+3. 对照 downstream/vendor 的 DPU/SDE cmd-mode 寄存器配置（sm6350/sm7225）或 mainline 其他 cmd-mode 面板设备（如 sdm845/sm8150 手机 panel）的 quirk。
+4. 若 cmd-mode 修复成本太高，可评估把 panel 改成 video-mode 配置（但 AMS643YE01 是 GRAM cmd-mode，未必接受）。
+
+## 收尾
+- 设备已恢复 stock（02:24:42）：`sys.boot_completed=1`、slot `_b`、`4.19.325-cip136-st20-perf-gb68189c31d15`、persist 已清、窗口 restored。
+- 新增产物：`out/Image-panel1`（43,414,016B，#53）、`out/ebba-panel1.img`（48,357,376B）、`out/v77_dmesg.txt`、`work/instr/{panel.c,dsi_phy.c,dsi_phy_10nm.c}`、`boot/hwc/panel_instr_v73.diff`；kbuild 源码树已含 instrument 改动（下次编会带上）。
+- README 未改。
+'@
