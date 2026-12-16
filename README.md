@@ -1,18 +1,15 @@
-# ebba mainline 6.12 — SM7225 (OnePlus Nord CE 5G) bring-up snapshot
+﻿# ebba mainline 6.12 鈥?SM7225 (OnePlus Nord CE 5G) bring-up snapshot
+> GitHub: https://github.com/sakurakingfifth-debug/ebba-nordce-Mainline-Kernel-sm7225
 
-> **里程碑（2026-12-16）：mainline Linux 6.12.121 + LineageOS 24（Android 17）用户空间 + 原厂 vendor，首次达成 `sys.boot_completed=1`。**
-> SurfaceFlinger（Mesa 26.0.8 / freedreno FD619）与 system_server 全程稳定不再崩溃；
-> SystemUI / SetupWizard / StatusBar / Taskbar 等真实 Android 窗口已创建，`mDisplayEnabled=true`，boot 完成。
 
-本仓库是这次 bring-up 的**集成层成果快照**：让 mainline 6.12 走到 boot_completed 所需的二进制/DEX 补丁及其生成脚本、测试启动 helper 与 staging 脚本、探针工具、完整状态报告与内核 `.config`。
-（内核源码树、Mesa 26.0.8 的 74MB tar、测试 boot 镜像、原厂分区备份因体积/版权未纳入本仓库。）
+> **閲岀▼纰戯紙2026-12-16锛夛細mainline Linux 6.12.121 + LineageOS 24锛圓ndroid 17锛夌敤鎴风┖闂?+ 鍘熷巶 vendor锛岄娆¤揪鎴?`sys.boot_completed=1`銆?*
+> SurfaceFlinger锛圡esa 26.0.8 / freedreno FD619锛変笌 system_server 鍏ㄧ▼绋冲畾涓嶅啀宕╂簝锛?> SystemUI / SetupWizard / StatusBar / Taskbar 绛夌湡瀹?Android 绐楀彛宸插垱寤猴紝`mDisplayEnabled=true`锛宐oot 瀹屾垚銆?
+鏈粨搴撴槸杩欐 bring-up 鐨?*闆嗘垚灞傛垚鏋滃揩鐓?*锛氳 mainline 6.12 璧板埌 boot_completed 鎵€闇€鐨勪簩杩涘埗/DEX 琛ヤ竵鍙婂叾鐢熸垚鑴氭湰銆佹祴璇曞惎鍔?helper 涓?staging 鑴氭湰銆佹帰閽堝伐鍏枫€佸畬鏁寸姸鎬佹姤鍛婁笌鍐呮牳 `.config`銆?锛堝唴鏍告簮鐮佹爲銆丮esa 26.0.8 鐨?74MB tar銆佹祴璇?boot 闀滃儚銆佸師鍘傚垎鍖哄浠藉洜浣撶Н/鐗堟潈鏈撼鍏ユ湰浠撳簱銆傦級
 
 ---
 
-## 1. 最终结果（证据）
-
-`work/boot/adbfix_real_v65.sh`（本仓库 `boot/adbfix_real_v65.sh`）在测试启动中的日志：
-
+## 1. 鏈€缁堢粨鏋滐紙璇佹嵁锛?
+`work/boot/adbfix_real_v65.sh`锛堟湰浠撳簱 `boot/adbfix_real_v65.sh`锛夊湪娴嬭瘯鍚姩涓殑鏃ュ織锛?
 ```
 00:01:27 ADBFIX: start v65 real
 00:01:27 ADBFIX: keyrel start rc=0
@@ -23,8 +20,7 @@
 07:03:33 ADBFIX: bootwait: j=102 boot=1 sf=running composer=running zygote=running syspid=3492
 ```
 
-此前（v62 ProtoLog）还记录到 WMS 的成功路径与真实 UI：
-
+姝ゅ墠锛坴62 ProtoLog锛夎繕璁板綍鍒?WMS 鐨勬垚鍔熻矾寰勪笌鐪熷疄 UI锛?
 ```
 WindowManager: performEnableScreen: mDisplayEnabled=false mForceDisplayEnabled=false mShowingBootMessages=false mSystemBooted=true
 WindowManager: ******** booted=true msg=false haveBoot=false haveApp=false haveWall=true wallEnabled=true haveKeyguard=true
@@ -35,127 +31,77 @@ WindowManager: ******************** ENABLING SCREEN!
 WindowManager: enableScreenIfNeededLocked: mDisplayEnabled=true ...
 ```
 
-`dumpsys window`：`mSafeMode=false`、焦点 `com.android.systemui/.usb.UsbDebuggingActivity`；
-`dumpsys SurfaceFlinger`：`GLES: freedreno, FD619, OpenGL ES 3.2 Mesa 26.0.8`；activeMode `1088x1920`。
+`dumpsys window`锛歚mSafeMode=false`銆佺劍鐐?`com.android.systemui/.usb.UsbDebuggingActivity`锛?`dumpsys SurfaceFlinger`锛歚GLES: freedreno, FD619, OpenGL ES 3.2 Mesa 26.0.8`锛沘ctiveMode `1088x1920`銆?
+v65 鐢?`stage_v34.sh` **浠?stock 閲嶆柊 staging 鍚庡啀娆?boot_completed=1锛坖=102锛?*锛屾垚鏋滃彲澶嶇幇銆?
+---
 
-v65 用 `stage_v34.sh` **从 stock 重新 staging 后再次 boot_completed=1（j=102）**，成果可复现。
+## 2. 纭欢 / 杞欢鏍?
+- 璁惧锛歄nePlus Nord CE 5G锛堜唬鍙?**ebba**锛夛紝SoC **SM7225**锛圫napdragon 750G锛?lagoon"锛夛紝GPU Adreno 619锛坒reedreno **FD619**锛?- 鍐呮牳锛歮ainline **Linux 6.12.121**锛堝甫 OnePlus 闈㈡澘 / 澶栬绉绘锛涙祴璇?boot 闀滃儚 `ebba-qsee-diag.img` + `ebba-min.dtbo_img`锛屼笉鍦ㄦ浠撳簱锛?- 鐢ㄦ埛绌洪棿锛?*LineageOS 24锛圓ndroid 17 base锛?* test system锛坰uper 鍐呰嫢骞?windows 鎵撲簡琛ヤ竵锛夛紝stock OOS vendor 鍒嗗尯
+- 鍥惧舰锛歐aydroid **Mesa 26.0.8**锛坒reedreno GLES锛?4+32 浣嶏級瑕嗙洊 `/vendor/lib64/egl`銆乣/vendor/lib/egl`锛?  HWC 鐢?QTI `vendor.qti.hardware.display.composer-service` 鐨?**null display** 閰嶇疆锛堝己鍒?GPU/client 鍚堟垚锛屾棤瀹為檯 commit锛?- 鍘熷巶 stock 鍐呮牳锛堟仮澶?stock 鍚庯級锛歚4.19.325-cip136-st20-perf-gb68189c31d15`
 
 ---
 
-## 2. 硬件 / 软件栈
+## 3. 杈炬垚 `boot_completed=1` 鐨勬渶缁堜慨澶嶉摼
 
-- 设备：OnePlus Nord CE 5G（代号 **ebba**），SoC **SM7225**（Snapdragon 750G，"lagoon"），GPU Adreno 619（freedreno **FD619**）
-- 内核：mainline **Linux 6.12.121**（带 OnePlus 面板 / 外设移植；测试 boot 镜像 `ebba-qsee-diag.img` + `ebba-min.dtbo_img`，不在此仓库）
-- 用户空间：**LineageOS 24（Android 17 base）** test system（super 内若干 windows 打了补丁），stock OOS vendor 分区
-- 图形：Waydroid **Mesa 26.0.8**（freedreno GLES，64+32 位）覆盖 `/vendor/lib64/egl`、`/vendor/lib/egl`；
-  HWC 用 QTI `vendor.qti.hardware.display.composer-service` 的 **null display** 配置（强制 GPU/client 合成，无实际 commit）
-- 原厂 stock 内核（恢复 stock 后）：`4.19.325-cip136-st20-perf-gb68189c31d15`
+鎸夋椂闂?渚濊禆椤哄簭锛堣瑙?`patches/README.md` 涓?`REPORT.md` Round 62鈥?6锛夛細
 
----
-
-## 3. 达成 `boot_completed=1` 的最终修复链
-
-按时间/依赖顺序（详见 `patches/README.md` 与 `REPORT.md` Round 62–66）：
-
-| # | 问题（症状） | 根因 | 修复 | 产物（本仓库） |
+| # | 闂锛堢棁鐘讹級 | 鏍瑰洜 | 淇 | 浜х墿锛堟湰浠撳簱锛?|
 |---|---|---|---|---|
-| 1 | SF 首帧 `Failed to create a valid texture [1080,1920]`；freedreno 导入失败 | QTI allocator 给 1080 宽线性 RGBA 分配 **stride=1080**（非 64B 对齐）；freedreno 要求 64B pitch（a619 `RB_MRT_PITCH` 等粒度为 64B） | `libgrallocutils.so` 的 `GetAlignedWidthAndHeight` / `AdrenoMemInfo` 补丁：width 预对齐 64px（5 words） | `patches/allocator/`（v1） |
-| 2 | SF 过了 client target 后崩在图层 `[314,99]`（height 99） | allocator 的 size 未按 freedreno 的 `align(height,4)` 计算（期望 128000 vs 126976） | 再加 5 words：height 对齐 4、size/metadata 用对齐高度（**align64 v2**，10 words） | `patches/allocator/libgrallocutils.align64.so` |
-| 3 | SF 全部图层通过后，system_server 在 ActivityManager 线程 SIGABRT | Android 17 读 GPU 内存 BPF map（`ReadProcessGpuUsageKb`），mainline 无 kgsl 统计 → `BpfMapRO::abortOnMismatch` abort | `libmeminfo.so` 0x188c8 首指令 → `ret`（`c0035fd6`） | `patches/libmeminfo/` |
-| 4 | `mSafeMode=true`、`ro.sys.safemode=1`、焦点 FallbackHome | mainline `gpio-keys` 把 `KEY_VOLUMEDOWN` 报成**一直按下** → `WMS.detectSafeMode()` `volumeDownState>0` 判 safe mode | `keyrel` 向 `/dev/input/event0` 写 `EV_KEY KEY_VOLUMEDOWN 0` + `EV_SYN`，在 WMS detect 前清状态 | `patches/keyrel/`（helper 启动/j≤30 执行） |
-| 5 | **system_server 卡在 `PHASE_BOOT_COMPLETED`**，`sys.boot_completed` 永不置 1 | `LiveDisplayService.onBootPhase` 创建 `OutdoorModeController` → `LineageHardwareManager.isSupported()` → `getAIDLService` → `ServiceManager.waitForDeclaredService(...)` **无限等不存在的 Lineage 硬件 AIDL HAL**（stock vendor 没有） | DEX patch `org.lineageos.platform.jar` 的 `LineageHardwareManager.getAIDLService(int)` → `const/4 v0,0; return-object v0`（code_off 0x3109c，DEAD 重算 SHA1/adler32） | `patches/lineage-platform/lineage-platform.patched.jar` |
+| 1 | SF 棣栧抚 `Failed to create a valid texture [1080,1920]`锛沠reedreno 瀵煎叆澶辫触 | QTI allocator 缁?1080 瀹界嚎鎬?RGBA 鍒嗛厤 **stride=1080**锛堥潪 64B 瀵归綈锛夛紱freedreno 瑕佹眰 64B pitch锛坅619 `RB_MRT_PITCH` 绛夌矑搴︿负 64B锛?| `libgrallocutils.so` 鐨?`GetAlignedWidthAndHeight` / `AdrenoMemInfo` 琛ヤ竵锛歸idth 棰勫榻?64px锛? words锛?| `patches/allocator/`锛坴1锛?|
+| 2 | SF 杩囦簡 client target 鍚庡穿鍦ㄥ浘灞?`[314,99]`锛坔eight 99锛?| allocator 鐨?size 鏈寜 freedreno 鐨?`align(height,4)` 璁＄畻锛堟湡鏈?128000 vs 126976锛?| 鍐嶅姞 5 words锛歨eight 瀵归綈 4銆乻ize/metadata 鐢ㄥ榻愰珮搴︼紙**align64 v2**锛?0 words锛?| `patches/allocator/libgrallocutils.align64.so` |
+| 3 | SF 鍏ㄩ儴鍥惧眰閫氳繃鍚庯紝system_server 鍦?ActivityManager 绾跨▼ SIGABRT | Android 17 璇?GPU 鍐呭瓨 BPF map锛坄ReadProcessGpuUsageKb`锛夛紝mainline 鏃?kgsl 缁熻 鈫?`BpfMapRO::abortOnMismatch` abort | `libmeminfo.so` 0x188c8 棣栨寚浠?鈫?`ret`锛坄c0035fd6`锛?| `patches/libmeminfo/` |
+| 4 | `mSafeMode=true`銆乣ro.sys.safemode=1`銆佺劍鐐?FallbackHome | mainline `gpio-keys` 鎶?`KEY_VOLUMEDOWN` 鎶ユ垚**涓€鐩存寜涓?* 鈫?`WMS.detectSafeMode()` `volumeDownState>0` 鍒?safe mode | `keyrel` 鍚?`/dev/input/event0` 鍐?`EV_KEY KEY_VOLUMEDOWN 0` + `EV_SYN`锛屽湪 WMS detect 鍓嶆竻鐘舵€?| `patches/keyrel/`锛坔elper 鍚姩/j鈮?0 鎵ц锛?|
+| 5 | **system_server 鍗″湪 `PHASE_BOOT_COMPLETED`**锛宍sys.boot_completed` 姘镐笉缃?1 | `LiveDisplayService.onBootPhase` 鍒涘缓 `OutdoorModeController` 鈫?`LineageHardwareManager.isSupported()` 鈫?`getAIDLService` 鈫?`ServiceManager.waitForDeclaredService(...)` **鏃犻檺绛変笉瀛樺湪鐨?Lineage 纭欢 AIDL HAL**锛坰tock vendor 娌℃湁锛?| DEX patch `org.lineageos.platform.jar` 鐨?`LineageHardwareManager.getAIDLService(int)` 鈫?`const/4 v0,0; return-object v0`锛坈ode_off 0x3109c锛孌EAD 閲嶇畻 SHA1/adler32锛?| `patches/lineage-platform/lineage-platform.patched.jar` |
 
-另外（较早阶段，属于环境前提、不全部在本仓库）：composer-service null-display activeMode **1080→1088** 一字节 patch（`patches/composer/`）；
-Mesa 26.0.8 替换/`persist.graphics.egl=mesa`；`ro.config.avoid_gfx_accel=true`；`ro.hw_timeout_multiplier=10`；`persist.sys.disable_rescue=true`；
-`debug.renderengine.backend=skiagl`；`vendor.display.enable_null_display=1`；`debug.sf.nobootanimation=1`；
-gatekeeper/authsecret binder stub（gkstub）、`hwservicemanager.patched`、locksettings seed 等。
-
-> 附：第 5 项之前的 v48 状态是 SF 稳定、system_server 稳定，但 boot 停在 **`finishBooting()` → `SystemServiceManager.startBootPhase(PHASE_BOOT_COMPLETED)`**；由 `kill -3 system_server` 的 `/data/anr/trace_00` 中 `android.display` 线程栈定位。
-
+鍙﹀锛堣緝鏃╅樁娈碉紝灞炰簬鐜鍓嶆彁銆佷笉鍏ㄩ儴鍦ㄦ湰浠撳簱锛夛細composer-service null-display activeMode **1080鈫?088** 涓€瀛楄妭 patch锛坄patches/composer/`锛夛紱
+Mesa 26.0.8 鏇挎崲/`persist.graphics.egl=mesa`锛沗ro.config.avoid_gfx_accel=true`锛沗ro.hw_timeout_multiplier=10`锛沗persist.sys.disable_rescue=true`锛?`debug.renderengine.backend=skiagl`锛沗vendor.display.enable_null_display=1`锛沗debug.sf.nobootanimation=1`锛?gatekeeper/authsecret binder stub锛坓kstub锛夈€乣hwservicemanager.patched`銆乴ocksettings seed 绛夈€?
+> 闄勶細绗?5 椤逛箣鍓嶇殑 v48 鐘舵€佹槸 SF 绋冲畾銆乻ystem_server 绋冲畾锛屼絾 boot 鍋滃湪 **`finishBooting()` 鈫?`SystemServiceManager.startBootPhase(PHASE_BOOT_COMPLETED)`**锛涚敱 `kill -3 system_server` 鐨?`/data/anr/trace_00` 涓?`android.display` 绾跨▼鏍堝畾浣嶃€?
 ---
 
-## 4. 仓库结构
+## 4. 浠撳簱缁撴瀯
 
 ```
-README.md                         本文件
-REPORT.md                         完整 bring-up 状态报告（Round 1–67，255KB）
-configs/linux-6.12.121.config     内核 .config（参考）
+README.md                         鏈枃浠?REPORT.md                         瀹屾暣 bring-up 鐘舵€佹姤鍛婏紙Round 1鈥?7锛?55KB锛?configs/linux-6.12.121.config     鍐呮牳 .config锛堝弬鑰冿級
 patches/
-  README.md                       各补丁哈希/来源/应用方式/验证
-  composer/                        null-display activeMode 1080→1088（1 字节）+ pad1088.py + 分析
-  allocator/                       libgrallocutils align64 v2（.so + patch 脚本 + 分析）
-  libmeminfo/                      libmeminfo.noret.so + 生成脚本 + 说明
-  lineage-platform/                lineage-platform.patched.jar + dex 定位/patch 脚本
-  mesa/                            freedreno stride 拒绝点分析（不 patch Mesa 的理由）
-  sf/                              SurfaceFlinger client-target 1088 备用方案分析
-  keyrel/                          keyrel.c / keyrel 二进制（evdev volume-down release）
-boot/
-  README.md                        测试启动流程与恢复 stock 步骤
-  adbfix_real_v65.sh               实际在测试启动中运行的 helper（v65）
-  stage_v34.sh                     从 stock 部署到 persist 的 staging 脚本
+  README.md                       鍚勮ˉ涓佸搱甯?鏉ユ簮/搴旂敤鏂瑰紡/楠岃瘉
+  composer/                        null-display activeMode 1080鈫?088锛? 瀛楄妭锛? pad1088.py + 鍒嗘瀽
+  allocator/                       libgrallocutils align64 v2锛?so + patch 鑴氭湰 + 鍒嗘瀽锛?  libmeminfo/                      libmeminfo.noret.so + 鐢熸垚鑴氭湰 + 璇存槑
+  lineage-platform/                lineage-platform.patched.jar + dex 瀹氫綅/patch 鑴氭湰
+  mesa/                            freedreno stride 鎷掔粷鐐瑰垎鏋愶紙涓?patch Mesa 鐨勭悊鐢憋級
+  sf/                              SurfaceFlinger client-target 1088 澶囩敤鏂规鍒嗘瀽
+  keyrel/                          keyrel.c / keyrel 浜岃繘鍒讹紙evdev volume-down release锛?boot/
+  README.md                        娴嬭瘯鍚姩娴佺▼涓庢仮澶?stock 姝ラ
+  adbfix_real_v65.sh               瀹為檯鍦ㄦ祴璇曞惎鍔ㄤ腑杩愯鐨?helper锛坴65锛?  stage_v34.sh                     浠?stock 閮ㄧ讲鍒?persist 鐨?staging 鑴氭湰
   gkstub / hwservicemanager.patched / locksettings_seed.db
   stock_apply_super.sh / correct_restore.sh / rec_*.sh / stock_cleanup_persist.sh
-  hwc/hwc_probe.sh, hwc_daemon.sh, probe_v65.out（真实面板输出探针）
-tools/probes/                      EGL/AHB/DRM 探针源码与二进制（eglwrap_probe、ahbsweep_probe 等）
+  hwc/hwc_probe.sh, hwc_daemon.sh, probe_v65.out锛堢湡瀹為潰鏉胯緭鍑烘帰閽堬級
+tools/probes/                      EGL/AHB/DRM 鎺㈤拡婧愮爜涓庝簩杩涘埗锛坋glwrap_probe銆乤hbsweep_probe 绛夛級
 ```
 
 ---
 
-## 5. 复现流程（高层；仅测试机，会改 super/vendor/dtbo，请先完整备份）
+## 5. 澶嶇幇娴佺▼锛堥珮灞傦紱浠呮祴璇曟満锛屼細鏀?super/vendor/dtbo锛岃鍏堝畬鏁村浠斤級
 
-> ⚠️ 这是破坏性测试流程，需要 root 的 stock OOS（slot b）、已解锁 bootloader、fastboot/adb 工具、原厂分区备份、以及本仓库之外的
-> 测试 boot 镜像（`ebba-qsee-diag.img`）、`ebba-min.dtbo_img`、Mesa 26.0.8 tar（`mesa_libs2.tar.gz`，74MB）与测试 super 的 10 个原窗口备份。
-
-1. **stock 上 staging**（`boot/README.md` 有逐条命令）：
-   - push `boot/` 里文件与 `tools/probes/` 的探针到 `/data/local/tmp`（注意 stage 脚本里的文件名，例如 `adbfix_real.sh`、`composer.pad1088`、`libgrallocutils.align64.so`、`libmeminfo.noret.so`、`keyrel`、`lineage-platform.patched.jar`、`gkstub`、`hwservicemanager.patched`、`locksettings.db` 等）；
-   - `su -c 'sh /data/local/tmp/stage_v34.sh'`（复制到 `/mnt/vendor/persist/h`、`h/hwc`）
-   - `su -c 'sh /data/local/tmp/stock_apply_super.sh'`（super 窗口补丁）
-   - `adb reboot recovery` → push Mesa tar 到 `/tmp` → `sh /tmp/rec_write_mesa_opluslog.sh`（把 tar 写到 `/dev/block/sda7` 并回 bootloader）
-2. **刷入测试启动**：`fastboot flash boot_a <ebba-qsee-diag.img>`、`fastboot flash dtbo_b <ebba-min.dtbo_img>`、`fastboot erase dtbo_a`、`fastboot --set-active=a`、`fastboot reboot`。
-3. **helper 自动运行**（测试 boot 镜像的 init hook 启动 `/mnt/vendor/persist/h/adbfix_real.sh`）：在 **重启 zygote 之前** 做 bind-mount：
-   - `/vendor/lib64/libgrallocutils.so`   ← `persist/hwc/libgrallocutils.align64.so`
-   - `/system/lib64/libmeminfo.so`        ← `persist/hwc/libmeminfo.noret.so`
-   - `/system/framework/org.lineageos.platform.jar` ← `persist/h/lineage-platform.patched.jar`
-   - `/vendor/bin/hw/vendor.qti.hardware.display.composer-service` ← `persist/hwc/composer.pad1088`
-   - `/system/system_ext/bin/hwservicemanager` ← `persist/hwc/hwservicemanager.patched`
-   - 并把 `/mnt/mesa`（从 sda7 解出）里的 Mesa 库复制进 `/vendor/lib64/egl`、`/vendor/lib/egl` 等（tmpfs overlay）
-   同时 `keyrel` 清 volume-down 状态、写 adb_keys、修 USB ffs、重启 zygote、可选启动 gkstub。
-4. **验证**：helper 日志 `/mnt/vendor/persist/h/helper.log` 出现 `bootwait: j=… boot=1`；
-   或 stock 恢复后看 `getprop sys.boot_completed`。
-5. **恢复 stock**：recovery 中 push 10 个原窗口备份到 `/tmp` → `sh /tmp/correct_restore.sh` → `reboot bootloader` →
-   `fastboot flash boot_a/boot_b/dtbo_a/dtbo_b`（原厂备份）→ `fastboot --set-active=b` → `fastboot reboot`；
-   stock 起后 `su -c 'sh /data/local/tmp/stock_cleanup_persist.sh'` 清 persist 测试文件。
-
-> 注意：`correct_restore.sh` 依赖的 10 个原窗口备份（`out/vendor_fstab_orig_block.bin`、`ckwin_0/1.bin` 等）不在此仓库，来自本机完整备份。
-> 没有这些备份不要运行 restore 脚本，也不要用早期 `tools/recovery_restore.sh`（会写 rawdump）。
-
+> 鈿狅笍 杩欐槸鐮村潖鎬ф祴璇曟祦绋嬶紝闇€瑕?root 鐨?stock OOS锛坰lot b锛夈€佸凡瑙ｉ攣 bootloader銆乫astboot/adb 宸ュ叿銆佸師鍘傚垎鍖哄浠姐€佷互鍙婃湰浠撳簱涔嬪鐨?> 娴嬭瘯 boot 闀滃儚锛坄ebba-qsee-diag.img`锛夈€乣ebba-min.dtbo_img`銆丮esa 26.0.8 tar锛坄mesa_libs2.tar.gz`锛?4MB锛変笌娴嬭瘯 super 鐨?10 涓師绐楀彛澶囦唤銆?
+1. **stock 涓?staging**锛坄boot/README.md` 鏈夐€愭潯鍛戒护锛夛細
+   - push `boot/` 閲屾枃浠朵笌 `tools/probes/` 鐨勬帰閽堝埌 `/data/local/tmp`锛堟敞鎰?stage 鑴氭湰閲岀殑鏂囦欢鍚嶏紝渚嬪 `adbfix_real.sh`銆乣composer.pad1088`銆乣libgrallocutils.align64.so`銆乣libmeminfo.noret.so`銆乣keyrel`銆乣lineage-platform.patched.jar`銆乣gkstub`銆乣hwservicemanager.patched`銆乣locksettings.db` 绛夛級锛?   - `su -c 'sh /data/local/tmp/stage_v34.sh'`锛堝鍒跺埌 `/mnt/vendor/persist/h`銆乣h/hwc`锛?   - `su -c 'sh /data/local/tmp/stock_apply_super.sh'`锛坰uper 绐楀彛琛ヤ竵锛?   - `adb reboot recovery` 鈫?push Mesa tar 鍒?`/tmp` 鈫?`sh /tmp/rec_write_mesa_opluslog.sh`锛堟妸 tar 鍐欏埌 `/dev/block/sda7` 骞跺洖 bootloader锛?2. **鍒峰叆娴嬭瘯鍚姩**锛歚fastboot flash boot_a <ebba-qsee-diag.img>`銆乣fastboot flash dtbo_b <ebba-min.dtbo_img>`銆乣fastboot erase dtbo_a`銆乣fastboot --set-active=a`銆乣fastboot reboot`銆?3. **helper 鑷姩杩愯**锛堟祴璇?boot 闀滃儚鐨?init hook 鍚姩 `/mnt/vendor/persist/h/adbfix_real.sh`锛夛細鍦?**閲嶅惎 zygote 涔嬪墠** 鍋?bind-mount锛?   - `/vendor/lib64/libgrallocutils.so`   鈫?`persist/hwc/libgrallocutils.align64.so`
+   - `/system/lib64/libmeminfo.so`        鈫?`persist/hwc/libmeminfo.noret.so`
+   - `/system/framework/org.lineageos.platform.jar` 鈫?`persist/h/lineage-platform.patched.jar`
+   - `/vendor/bin/hw/vendor.qti.hardware.display.composer-service` 鈫?`persist/hwc/composer.pad1088`
+   - `/system/system_ext/bin/hwservicemanager` 鈫?`persist/hwc/hwservicemanager.patched`
+   - 骞舵妸 `/mnt/mesa`锛堜粠 sda7 瑙ｅ嚭锛夐噷鐨?Mesa 搴撳鍒惰繘 `/vendor/lib64/egl`銆乣/vendor/lib/egl` 绛夛紙tmpfs overlay锛?   鍚屾椂 `keyrel` 娓?volume-down 鐘舵€併€佸啓 adb_keys銆佷慨 USB ffs銆侀噸鍚?zygote銆佸彲閫夊惎鍔?gkstub銆?4. **楠岃瘉**锛歨elper 鏃ュ織 `/mnt/vendor/persist/h/helper.log` 鍑虹幇 `bootwait: j=鈥?boot=1`锛?   鎴?stock 鎭㈠鍚庣湅 `getprop sys.boot_completed`銆?5. **鎭㈠ stock**锛歳ecovery 涓?push 10 涓師绐楀彛澶囦唤鍒?`/tmp` 鈫?`sh /tmp/correct_restore.sh` 鈫?`reboot bootloader` 鈫?   `fastboot flash boot_a/boot_b/dtbo_a/dtbo_b`锛堝師鍘傚浠斤級鈫?`fastboot --set-active=b` 鈫?`fastboot reboot`锛?   stock 璧峰悗 `su -c 'sh /data/local/tmp/stock_cleanup_persist.sh'` 娓?persist 娴嬭瘯鏂囦欢銆?
+> 娉ㄦ剰锛歚correct_restore.sh` 渚濊禆鐨?10 涓師绐楀彛澶囦唤锛坄out/vendor_fstab_orig_block.bin`銆乣ckwin_0/1.bin` 绛夛級涓嶅湪姝や粨搴擄紝鏉ヨ嚜鏈満瀹屾暣澶囦唤銆?> 娌℃湁杩欎簺澶囦唤涓嶈杩愯 restore 鑴氭湰锛屼篃涓嶈鐢ㄦ棭鏈?`tools/recovery_restore.sh`锛堜細鍐?rawdump锛夈€?
 ---
 
-## 6. 已知限制 / 尚未完成
+## 6. 宸茬煡闄愬埗 / 灏氭湭瀹屾垚
 
-- **物理屏幕输出还没打通**：目前 HWC 是 QTI composer 的 **null display**（假显示，GPU 合成到 client target，但不 commit 到面板）。
-  `boot/hwc/probe_v65.out` 记录：fb0（`msmdrmfb` 1080x2400）每帧 `short write 10367952/10444800`；DRM `/dev/dri/card1` 有 `crtcs=2 connectors=1 encoders=2` 但 `no usable connector found (want DSI with modes)`。
-  「可见 UI」需另做 minimal HWC / fbdev / DRM mirror。
-- **adb 仍 unauthorized**：`ro.adb.secure=1`、`ro.debuggable=0`（user build 只读）；先设 `persist.adb.secure 0` 无效；`adb_keys` 写入的 host 公钥与 host 一致但仍未被接受（待查）。
-- **`screencap` 跑不起来**：测试 system 的 `/apex` 未挂载 `com.android.tethering`，`libandroid.so` 需要的 `libcom.android.tethering.connectivity_native.so` 缺失（helper 里 find 也找不到）。所以没法简单截屏验证。
-- **不是可直接刷入的内核发布**：当前成果是测试 boot 镜像 init hook 启动 helper、persist 上的运行时 bind-mount 补丁层（+ 测试 super windows）。
-  要变成「可刷入的第三方内核」，还需把这些改动固化进 boot 镜像/vendor ramdisk/系统分区，并去掉调试诊断逻辑。
-- helper v64/v65 在 boot 完成后还会跑旧的 bounded-dumps 段（`dd` 写到 `/dev/block/sda10`，seek 26624/28672）——从未 boot 完成时不会执行，现在会跑；后续应删除/改写为仅写 `/data/local/tmp`。
-- 其它未验证项：SetupWizard 完成、解锁、触摸、蜂窝/WiFi、日常稳定性。
-
+- **鐗╃悊灞忓箷杈撳嚭杩樻病鎵撻€?*锛氱洰鍓?HWC 鏄?QTI composer 鐨?**null display**锛堝亣鏄剧ず锛孏PU 鍚堟垚鍒?client target锛屼絾涓?commit 鍒伴潰鏉匡級銆?  `boot/hwc/probe_v65.out` 璁板綍锛歠b0锛坄msmdrmfb` 1080x2400锛夋瘡甯?`short write 10367952/10444800`锛汥RM `/dev/dri/card1` 鏈?`crtcs=2 connectors=1 encoders=2` 浣?`no usable connector found (want DSI with modes)`銆?  銆屽彲瑙?UI銆嶉渶鍙﹀仛 minimal HWC / fbdev / DRM mirror銆?- **adb 浠?unauthorized**锛歚ro.adb.secure=1`銆乣ro.debuggable=0`锛坲ser build 鍙锛夛紱鍏堣 `persist.adb.secure 0` 鏃犳晥锛沗adb_keys` 鍐欏叆鐨?host 鍏挜涓?host 涓€鑷翠絾浠嶆湭琚帴鍙楋紙寰呮煡锛夈€?- **`screencap` 璺戜笉璧锋潵**锛氭祴璇?system 鐨?`/apex` 鏈寕杞?`com.android.tethering`锛宍libandroid.so` 闇€瑕佺殑 `libcom.android.tethering.connectivity_native.so` 缂哄け锛坔elper 閲?find 涔熸壘涓嶅埌锛夈€傛墍浠ユ病娉曠畝鍗曟埅灞忛獙璇併€?- **涓嶆槸鍙洿鎺ュ埛鍏ョ殑鍐呮牳鍙戝竷**锛氬綋鍓嶆垚鏋滄槸娴嬭瘯 boot 闀滃儚 init hook 鍚姩 helper銆乸ersist 涓婄殑杩愯鏃?bind-mount 琛ヤ竵灞傦紙+ 娴嬭瘯 super windows锛夈€?  瑕佸彉鎴愩€屽彲鍒峰叆鐨勭涓夋柟鍐呮牳銆嶏紝杩橀渶鎶婅繖浜涙敼鍔ㄥ浐鍖栬繘 boot 闀滃儚/vendor ramdisk/绯荤粺鍒嗗尯锛屽苟鍘绘帀璋冭瘯璇婃柇閫昏緫銆?- helper v64/v65 鍦?boot 瀹屾垚鍚庤繕浼氳窇鏃х殑 bounded-dumps 娈碉紙`dd` 鍐欏埌 `/dev/block/sda10`锛宻eek 26624/28672锛夆€斺€斾粠鏈?boot 瀹屾垚鏃朵笉浼氭墽琛岋紝鐜板湪浼氳窇锛涘悗缁簲鍒犻櫎/鏀瑰啓涓轰粎鍐?`/data/local/tmp`銆?- 鍏跺畠鏈獙璇侀」锛歋etupWizard 瀹屾垚銆佽В閿併€佽Е鎽搞€佽渹绐?WiFi銆佹棩甯哥ǔ瀹氭€с€?
 ---
 
-## 7. 证据与详细文档
-
-- `REPORT.md`：完整逐轮状态报告（Round 1–67，含日志摘录、失败尝试、哈希）。
-- `patches/*/*.md`：composer-pad、allocator-align、mesa-stride、sf-pad 的二进制分析报告。
-- `boot/hwc/probe_v65.out`：v65 面板/截图探针原始输出。
-- `patches/lineage-platform/` 内脚本可重新从原始 jar 复现 patched jar（见 `patches/README.md`）。
-
+## 7. 璇佹嵁涓庤缁嗘枃妗?
+- `REPORT.md`锛氬畬鏁撮€愯疆鐘舵€佹姤鍛婏紙Round 1鈥?7锛屽惈鏃ュ織鎽樺綍銆佸け璐ュ皾璇曘€佸搱甯岋級銆?- `patches/*/*.md`锛歝omposer-pad銆乤llocator-align銆乵esa-stride銆乻f-pad 鐨勪簩杩涘埗鍒嗘瀽鎶ュ憡銆?- `boot/hwc/probe_v65.out`锛歷65 闈㈡澘/鎴浘鎺㈤拡鍘熷杈撳嚭銆?- `patches/lineage-platform/` 鍐呰剼鏈彲閲嶆柊浠庡師濮?jar 澶嶇幇 patched jar锛堣 `patches/README.md`锛夈€?
 ---
 
-## 8. 声明
+## 8. 澹版槑
 
-- 仅用于个人设备研究/移植（bring-up）。所修改的 vendor 二进制（composer-service、libgrallocutils、libmeminfo）及 Lineage jar 的版权归各自权利人所有；补丁仅为兼容性研究目的。
-- 不提供任何担保；按本仓库操作导致数据丢失/设备损坏风险自负。
-- 本仓库不包含任何 token、密钥或私有凭据。
+- 浠呯敤浜庝釜浜鸿澶囩爺绌?绉绘锛坆ring-up锛夈€傛墍淇敼鐨?vendor 浜岃繘鍒讹紙composer-service銆乴ibgrallocutils銆乴ibmeminfo锛夊強 Lineage jar 鐨勭増鏉冨綊鍚勮嚜鏉冨埄浜烘墍鏈夛紱琛ヤ竵浠呬负鍏煎鎬х爺绌剁洰鐨勩€?- 涓嶆彁渚涗换浣曟媴淇濓紱鎸夋湰浠撳簱鎿嶄綔瀵艰嚧鏁版嵁涓㈠け/璁惧鎹熷潖椋庨櫓鑷礋銆?- 鏈粨搴撲笉鍖呭惈浠讳綍 token銆佸瘑閽ユ垨绉佹湁鍑嵁銆?

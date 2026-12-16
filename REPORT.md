@@ -3462,3 +3462,12 @@ Mesa（26.0.8，Waydroid vendor.img）`platform_android.c`：
   - `hwc_probe.sh`（boot 后自动跑）`probe.out`：PANEL TEST 1 fb0 写入反复 `[fb] short write 10367952/10444800`（41 帧，写不完整）；PANEL TEST 2 DRM card1：`resources: crtcs=2 connectors=1 encoders=2` 但 **`no usable connector found (want DSI with modes)`**；STAGE 3 screencap rc=1 size=0（缺 tethering 库）→ PANEL TEST 3/4 跳过。
   - 早期 `work/hwc/report.md` 评估「B1 fbdev 镜像（fb0=msmdrmfb 1080x2400）可行」与本次实测 short write 不符；真实面板输出（minimal HWC / fbdev 镜像 / DRM）仍是下一个大课题。
 - 其他：`screencap` 缺 tethering APEX 也解释了 helper 的 screenshot 失败；可考虑从 `/system/apex/com.android.tethering.apex` 解包/挂载该 APEX 的 lib 或改用不依赖 libandroid 的截图路径。
+
+---
+
+# Round 68 — 成果发布到 GitHub
+
+- 仓库：https://github.com/sakurakingfifth-debug/ebba-nordce-Mainline-Kernel-sm7225
+- 首次推送 commit `e2084e7c40c9712d63b20cbd23eac473cccb65f0a80ff8043c252c98d34e4061`（50 files，18714 insertions；该仓库为 GitHub 新式 SHA-256 对象格式）
+- 内容：`README.md`（总览/补丁链/复现/限制）、`patches/`（composer 1088、align64 v2、libmeminfo noret、lineage-platform patched jar、keyrel、分析报告）、`boot/`（helper v65、stage_v34、gkstub、hwservicemanager.patched、恢复/staging 脚本、hwc 探针）、`tools/probes/`、`configs/linux-6.12.121.config`、`REPORT.md`。
+- 未纳入：内核源码树、Mesa tar（74MB）、测试 boot 镜像、原厂分区/窗口备份、原始 stock 二进制（体积/版权）。本仓库不含 token 或私有凭据。
