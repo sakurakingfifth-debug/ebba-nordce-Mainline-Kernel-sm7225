@@ -3676,3 +3676,34 @@ Mesa（26.0.8，Waydroid vendor.img）`platform_android.c`：
 - 新增产物：`out/Image-panel1`（43,414,016B，#53）、`out/ebba-panel1.img`（48,357,376B）、`out/v77_dmesg.txt`、`work/instr/{panel.c,dsi_phy.c,dsi_phy_10nm.c}`、`boot/hwc/panel_instr_v73.diff`；kbuild 源码树已含 instrument 改动（下次编会带上）。
 - README 未改。
 '@
+
+
+---
+
+# Round 74 — 🎉 物理面板首次出图！VIDEO mode（v79）下用户看到彩条亮屏；cmd-mode（v78）ppdone 实际大量正常但仍无画面
+
+## v78（#54）：DPU 更多 instrumentation → 修正上一轮“ppdone 停了”的误读
+- 在 `dpu_encoder.c`（trigger_flush pending、trigger_start、wait_for_commit_done ret）与 `dpu_encoder_phys_cmd.c`（tearcheck_config vsync/enabled、irq_enable irq 号、pp_tx_done_irq、ctl_start_irq、phys_cmd_enable）加 printk（`work/instr2/`）。
+- dmesg（`out/v78_dmesg.txt`）：
+  - `phys_cmd_enable enter`（2.366s）→ `tearcheck_config vsync_hz=19200000 vtotal=2418 vrefresh=60` → `tearcheck enabled has_intf_te=1` → `irq_enable pp_irq=9 ctl_start_irq=42 underrun_irq=27`。
+  - `trigger_flush pending=1 intf_mode=1 intf_idx=2`（cmd mode）→ trigger_start → ctl_start_irq → `wait_for_commit_done ret=0`；pp_tx_done_irq 也来。
+  - pp_tx_done_irq / ctl_start / wait 的打印用了 ratelimited → 表面 681/1817/620，但 dmesg 有 `... 109 callbacks suppressed` 等→实际每秒几十次都在触发。**cmd-mode 的 kickoff/ppdone 机制基本正常**，只有 12.805s 一次小 hiccup（`dpu_encoder_frame_done_timeout` 87ms → kickoff timeout → 自动恢复）。上一轮“ppdone 停了”的判断是只看前 120 行的误读，此处更正。
+  - 修正后的疑点：**fbdev 彩条 TEST1 窗口（uptime≈333–341s）trigger_flush = 0**（fbdev damage 路径没提交，尽管 boot 0–300s 一直有 ~2.2/s 的 flush）；**DRM 彩条 TEST2 窗口（342–350s）40 次 flush 全部发生**，ppdone 也正常。但用户确认（照片）仍全黑 → cmd-mode 的“帧→面板”最终环节没有产生光。
+- 另：通过 adb shell（uid 2000）跑 `mirror bars --secs 30`（DRM）后用户仍只看到黑；随后设备 USB 完全消失（像挂死/掉电，和 Round 71 一样）。用户重开机进 fastboot → 恢复 stock → 在 stock chroot 编 v79。
+
+## v79（#55）：VIDEO mode 实验 → **面板亮屏/彩条！**
+- 改 `panel-oplus-ams643ye01.c`：`dsi->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_SYNC_PULSE | MIPI_DSI_MODE_NO_EOT_PACKET;`（原为 cmd mode：NO_EOT_PACKET | CLOCK_NON_CONTINUOUS）。`work/instr2/panel_vid.c`。chroot `make -j8 ARCH=arm64 LLVM=1 Image` 60s → `Image-v79` → `ebba-v79.img`（header 除 id 与前一致）。
+- 用户反馈（关键！）：
+  - 重启 v79 时：「**彩条 有了，虽然只是亮一秒花屏就没有了，但是亮了**」
+  - 再次重启 v79 + hwc_probe 时：「**又闪了/亮了一下**」
+  → **物理面板第一次真正显示出了彩条/亮屏**（虽然只有约 1 秒，随后花屏→黑）。
+- v79 dmesg（`out/v79d_dmesg.txt`、`v79c_dump_*.txt` 43 份连续抓取 uptime 117→319）：
+  - 无任何 DPU/DSI error/underrun；`intf_mode=2`（VIDEO）；`trigger_flush` 只在 commit 时出现（video 模式不需要每帧 commit）：296.84、304.83（普通 commit）、337.46（TEST1 fbdev 后一次）、345.66（TEST2 DRM SETCRTC 后一次）→ 每次 commit 后屏幕闪了一下。
+  - 该次 boot 设备一直活着（至少到 uptime 335、13 分钟+），没有掉线（此前掉线可能是 shell 直接 DRM 操作触发，或偶发）。
+- 解读：VIDEO mode 下 DPU→DSI 视频流能到达面板并点亮像素（彩条），但只持续约 1 秒就“花屏→黑”——可能是 panel 其实只接受 cmd-mode 的 GRAM 写、video 流不被正确锁存/同步；或 video 时序/时钟配置(htotal/vtotal/sync)与面板不匹配；或 DSI 视频流在 commit 后没有持续/被停掉。下一步可试 `MIPI_DSI_MODE_VIDEO_BURST`、核对 panel 的 video timing 需求、检查 DPU videomode 的 vsync/vblank 是否真的在走（可加 vblank 计数 printk）、DSI 在 video mode 的 underrun 状态；或者回 cmd-mode 深挖“ppdone OK 但无图像”的环节（DSI cmd MDP stream 是否真发送）。
+
+## 收尾
+- 设备当时仍在 v79 测试启动（uptime 447s，adb 5038 device）。
+- 新增产物：`out/Image-v78`/`ebba-v78.img`、`out/Image-v79`/`ebba-v79.img`、`v78_dmesg.txt`、`v79_dmesg.txt`、`v79d_dmesg.txt`、`v79c_dump_*.txt` (43)、`v79_probe.out`、`work/instr2/`（dpu_encoder.c、dpu_encoder_phys_cmd.c、panel_vid.c）。
+- README 未改。
+'@

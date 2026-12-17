@@ -1,0 +1,358 @@
+[07:04:31] ===== HWC PROBE start Mon Dec  7 07:04:31 GMT 2026 =====
+[07:04:31] stage=/mnt/vendor/persist/hwc mirror=/mnt/vendor/persist/hwc/mirror
+[07:04:31] STAGE 0 snapshot
+-- props
+[init.svc.surfaceflinger]: [running]
+[init.svc.vendor.qti.hardware.display.allocator]: [running]
+[init.svc.vendor.qti.hardware.display.composer]: [running]
+[persist.graphics.egl]: [mesa]
+[ro.debuggable]: [0]
+[ro.hardware.egl]: [adreno]
+[ro.hardware.vulkan]: [adreno]
+[sys.boot_completed]: [1]
+[vendor.display.enable_null_display]: [1]
+-- /dev/dri /dev/fb /dev/graphics
+total 0
+crw-rw-rw- 1 root graphics 226,   1 1970-01-01 00:00 card1
+crw-rw-rw- 1 root graphics 226, 128 1970-01-01 00:00 renderD128
+ls: /dev/fb*: No such file or directory
+
+crw-rw---- 1 root graphics 29,   0 1970-01-01 00:00 /dev/graphics/fb0
+
+/dev/graphics:
+total 0
+crw-rw---- 1 root graphics 29,   0 1970-01-01 00:00 fb0
+-- /sys/class/graphics + /proc/fb
+/sys/class/graphics/fb0 name=msmdrmfb
+/sys/class/graphics/fbcon name=
+0 msmdrmfb
+-- backlight
+/sys/class/backlight/panel-backlight brightness=2047/2047
+-- services
+1	SurfaceFlinger: [android.ui.ISurfaceComposer]
+2	SurfaceFlingerAIDL: [android.gui.ISurfaceComposer]
+-- ps
+system          2639       1   10935328   9124 binder_ioctl_write_read 0 S vendor.qti.hardware.display.allocator-service
+system          2916       1   11117536  18372 binder_ioctl_write_read 0 S vendor.qti.hardware.display.composer-service
+system          2935       1   11816644  94296 do_epoll_wait       0 S surfaceflinger
+-- SF --display-id
+Display 4630946706660803329 (HWC display 0): port=1 pnpId=QCM screenPartStatus=UNSUPPORTED displayName=""
+-- SF key lines
+Display identification data:
+Display 4630946706660803329 (HWC display 0): port=1 pnpId=QCM screenPartStatus=UNSUPPORTED displayName=""
+DisplayColorSetting: Managed
+Display 4630946706660803329 color modes:
+Active Layers - layers with client handles (count = 79)
+Display 4630946706660803329 HWC layers (top to bottom):
+Displays (1 entries)
+Display 4630946706660803329
+Display 4630946706660803329 (physical, "")
+EGL implementation : 1.5 Android META-EGL
+GLES: freedreno, FD619, OpenGL ES 3.2 Mesa 26.0.8
+-- dmesg (tail, drm/msm/dsi/fb) 
+[   96.745217] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[   96.745228] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[   96.747817] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  106.905436] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  106.905544] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[  106.905553] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[  106.914802] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  107.183634] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  107.183739] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[  107.183747] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[  107.198230] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  107.768679] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  107.774022] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[  107.774032] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[  107.781119] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  296.667216] panel-oplus-ams643ye01 ae94000.dsi.0: ams get_modes called
+[  296.704390] panel-oplus-ams643ye01 ae94000.dsi.0: ams get_modes called
+[  296.714998] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  296.715117] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[  296.715126] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[  296.731063] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  304.700671] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  304.700748] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[  304.700757] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[  304.714368] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+--
+[07:04:38] STAGE 1 mirror selftest
+[selftest] uid=0 sizeof: res=64 connector=80 encoder=20 crtc=104 mode=68
+[selftest] fb_cmd2=104 dirty=24 create_dumb=32 map_dumb=16 atomic=56
+[selftest] ioctl DIRTYFB=0xc01864b1 SETCRTC=0xc06864a2 CREATE_DUMB=0xc02064b2 ADDFB2=0xc06864b8
+[selftest] expected: res=64 connector=80 encoder=20 crtc=104 mode=68 cmd2=104 dirty=24 dumb=32 map=16 atomic=56
+[selftest] PF=1 2 3 4 5 raw_bpp(1)=4
+[07:04:38] STAGE 2 mirror info
+== mirror info ==
+[sys] uid=0 euid=0
+[sys] /dev/dri:
+[sys]   card1
+[sys]   renderD128
+[sys] /proc/fb:
+[sys]   0 msmdrmfb
+[drm] version: 1.12.0 name='msm' date='0' desc='MSM Snapdragon DRM'
+[drm] caps: DUMB_BUFFER=1 PRIME=0x3(import=1 export=2) ADDFB2_MODIFIERS=1
+[drm] DRM master acquired on /dev/dri/card1
+[drm] resources: fbs=0 crtcs=2 connectors=1 encoders=2 max=5120x4096
+[drm] connector 33: type=DSI(16) type_id=1 status=connected(1) encoder=32 mm=68x152 modes=1
+[drm]   mode[0] 1080x2400 1080x2400@60 clock=163070 htotal=1124 vtotal=2418 flags=0x0 type=0x48  <PREFERRED>
+[drm]   encoder 32: type=6 crtc_id=64 possible_crtcs=0x3
+[drm] crtcs:
+[drm]   crtc 64: fb_id=0 mode_valid=1 1080x2400 1080x2400@60 clock=163070 htotal=1124 vtotal=2418 flags=0x0 type=0x48 connectors: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+[drm]   crtc 65: fb_id=0 mode_valid=0 (no mode) connectors: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+[drm] connectors: 33 
+[drm] crtcs: 64 65 
+[drm] encoders: 32 34 
+[fb] fbdev scan:
+[fb]   fb0 name='msmdrmfb' node=/dev/graphics/fb0 1080x2400 (virtual 1080x2400) bpp=32 line=4352 smem_len=10444800
+[fb]     red=16/8 green=8/8 blue=0/8 transp=0/0 yoffset=0
+[fb] backlight sysfs:
+[fb]   panel-backlight brightness=2047
+[07:04:38] PANEL TEST 1 (fbdev bars) START 8s — look at the panel
+[fb] /dev/graphics/fb0: fix.id='msmdrmfb' 1080x2400 (virtual 1080x2400) bpp=32 line=4352 smem_len=10444800 layout=XRGB8888 (BGRX bytes)
+[bars/fbdev] showing color bars 1080x2400 for 8 s @ 5 fps ...
+[bars/fbdev] done: 41 frames
+[07:04:46] PANEL TEST 1 END rc=0
+[07:04:48] PANEL TEST 2 (DRM card1 bars) START 8s — look at the panel
+[drm] DRM master acquired on /dev/dri/card1
+[drm] resources: crtcs=2 connectors=1 encoders=2
+[drm] using connector 33 type=DSI(16) status=1 encoder=32 modes=1
+[drm]   mode[0] 1080x2400 1080x2400@60 clock=163070 htotal=1124 vtotal=2418 flags=0x0 type=0x48
+[drm] selected mode[0]: 1080x2400 1080x2400@60 clock=163070 htotal=1124 vtotal=2418 flags=0x0 type=0x48
+[drm] encoder 32: type=6 crtc_id=64 possible_crtcs=0x3
+[drm] using crtc 64 for connector 33
+[drm] dumb: handle=1 pitch=4352 size=10444800
+[drm] fb_id=67 (XRGB8888)
+[drm] SETCRTC OK: crtc=64 fb=67 conn=33 1080x2400@60
+[bars/drm] showing color bars 1080x2400 for 8 s @ 5 fps ...
+[bars/drm] done: 41 frames, 0 dirtyfb errors
+[07:04:56] PANEL TEST 2 END rc=0
+[07:04:57] STAGE 3 screencap (timeout 12s) -> /mnt/vendor/persist/hwc/shot.raw
+[07:05:09] screencap exited rc=1 size=0
+-- screencap stderr
+CANNOT LINK EXECUTABLE "/system/bin/screencap": library "libcom.android.tethering.connectivity_native.so" not found: needed by /system/lib64/libandroid.so in namespace (default)
+[07:05:09] no usable shot.raw -> skipping PANEL TEST 3/4
+[07:05:09] STAGE 5 final snapshot
+-- ps
+system          2916       1   11117536  18372 binder_ioctl_write_read 0 S vendor.qti.hardware.display.composer-service
+system          2935       1   11816644  94356 do_epoll_wait       0 S surfaceflinger
+-- props
+1
+running
+running
+-- files in /mnt/vendor/persist/hwc
+total 2848
+-rwxr-xr-x 1 root root  763920 2026-12-17 07:47 composer.pad1088
+-rwxr-xr-x 1 root root 1697312 2026-12-17 07:47 gkstub
+-rw-r--r-- 1 root root     103 1970-01-01 00:01 gkstub.log
+-rwxr-xr-x 1 root root     641 2026-12-17 07:47 hwc_daemon.sh
+-rwxr-xr-x 1 root root    7768 2026-12-17 07:47 hwc_probe.sh
+-rwxr-xr-x 1 root root   99912 2026-12-17 07:47 hwservicemanager.patched
+-rwxr-xr-x 1 root root   68160 2026-12-17 07:47 libgrallocutils.align64.so
+-rwxr-xr-x 1 root root  161880 2026-12-17 07:47 libmeminfo.noret.so
+-rwxr-xr-x 1 root root   34752 2026-12-17 07:47 mirror
+-rw-r--r-- 1 root root    8017 2026-12-07 07:05 probe.out
+-rw-r--r-- 1 root root     178 2026-12-07 07:04 screencap.stderr
+-rw-r--r-- 1 root root       0 2026-12-07 07:04 shot.raw
+-- crash tail
+01-01 00:01:36.858  2360  2360 F DEBUG   : Cmdline: /vendor/bin/hw/vendor.lineage.livedisplay-service.oplus
+01-01 00:01:36.858  2360  2360 F DEBUG   : Abort message: 'PictureAdjustment backend not ready, exiting.'
+01-01 00:01:36.980  2359  2359 F DEBUG   : Cmdline: /vendor/bin/hw/vendor.qti.hardware.display.composer-service
+01-01 00:01:39.009   945   945 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x940001c614000013 in tid 945 (imsrcsd), pid 945 (imsrcsd)
+01-01 00:01:39.103  2462  2462 F DEBUG   : Cmdline: /vendor/bin/imsrcsd
+-- dmesg tail (gfx)
+[  358.508762] init: Sending SIGKILL to service 'feature_enabler_client' (pid 70808) process group...
+[  358.509258] libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_1000/pid_70808
+[  358.509305] init: process with updatable components 'feature_enabler_client' exited 4 times in 4 minutes
+[  358.521504] init: processing action (sys.init.updatable_crashing=1) from (/system/etc/init/flags_health_check.rc:10)
+[  358.521970] init: starting service 'exec 150 (/system/bin/flags_health_check UPDATABLE_CRASHING)'...
+[  358.526556] libprocessgroup: Created cgroup /sys/fs/cgroup/system/uid_1000/pid_70955
+[  358.559135] init: ... started service 'exec 150 (/system/bin/flags_health_check UPDATABLE_CRASHING)' has pid 70955
+[  358.559193] init: SVC_EXEC service 'exec 150 (/system/bin/flags_health_check UPDATABLE_CRASHING)' pid 70955 (uid 1000 gid 1000+0 context default) started; waiting...
+[  358.620225] init: Service 'exec 150 (/system/bin/flags_health_check UPDATABLE_CRASHING)' (pid 70955) exited with status 0 waiting took 0.094000 seconds
+[  358.620270] init: Sending SIGKILL to service 'exec 150 (/system/bin/flags_health_check UPDATABLE_CRASHING)' (pid 70955) process group...
+[  358.620827] libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_1000/pid_70955
+[  358.843098] servicemanager: Caller(pid=3469,uid=1000,sid=u:r:system_server:s0) Since 'android.hardware.biometrics.face.IFace/default' could not be found trying to start it as a lazy AIDL service. (if it's not configured to be a lazy service, it may be stuck starting or still starting).
+[  358.844799] init: Control message: Could not find 'aidl/android.hardware.biometrics.face.IFace/default' for ctl.interface_start from pid: 327 (/system/bin/servicemanager)
+[  358.865276] servicemanager: Caller(pid=3469,uid=1000,sid=u:r:system_server:s0) Tried to start aidl service android.hardware.biometrics.face.IFace/default as a lazy service, but was unable to. Usually this happens when a service is not installed, but if the service is intended to be used as a lazy service, then it may be configured incorrectly.
+[  358.932432] logd: logdr: UID=0 GID=0 PID=71006 n tail=120 logMask=10 pid=0 start=0ns deadline=0ns
+[07:05:10] ===== HWC PROBE end Mon Dec  7 07:05:10 GMT 2026 =====
+[07:04:32] ===== HWC PROBE start Mon Dec  7 07:04:32 GMT 2026 =====
+[07:04:32] stage=/mnt/vendor/persist/hwc mirror=/mnt/vendor/persist/hwc/mirror
+[07:04:32] STAGE 0 snapshot
+-- props
+[init.svc.surfaceflinger]: [running]
+[init.svc.vendor.qti.hardware.display.allocator]: [running]
+[init.svc.vendor.qti.hardware.display.composer]: [running]
+[persist.graphics.egl]: [mesa]
+[ro.debuggable]: [0]
+[ro.hardware.egl]: [adreno]
+[ro.hardware.vulkan]: [adreno]
+[sys.boot_completed]: [1]
+[vendor.display.enable_null_display]: [1]
+-- /dev/dri /dev/fb /dev/graphics
+total 0
+crw-rw-rw- 1 root graphics 226,   1 1970-01-01 00:00 card1
+crw-rw-rw- 1 root graphics 226, 128 1970-01-01 00:00 renderD128
+ls: /dev/fb*: No such file or directory
+
+crw-rw---- 1 root graphics 29,   0 1970-01-01 00:00 /dev/graphics/fb0
+
+/dev/graphics:
+total 0
+crw-rw---- 1 root graphics 29,   0 1970-01-01 00:00 fb0
+-- /sys/class/graphics + /proc/fb
+/sys/class/graphics/fb0 name=msmdrmfb
+/sys/class/graphics/fbcon name=
+0 msmdrmfb
+-- backlight
+/sys/class/backlight/panel-backlight brightness=2047/2047
+-- services
+1	SurfaceFlinger: [android.ui.ISurfaceComposer]
+2	SurfaceFlingerAIDL: [android.gui.ISurfaceComposer]
+-- ps
+system          2602       1   10915844   9148 binder_ioctl_write_read 0 S vendor.qti.hardware.display.allocator-service
+system          2888       1   11142112  18420 binder_ioctl_write_read 0 S vendor.qti.hardware.display.composer-service
+system          2908       1   11805300  94380 do_epoll_wait       0 S surfaceflinger
+-- SF --display-id
+Display 4630946706660803329 (HWC display 0): port=1 pnpId=QCM screenPartStatus=UNSUPPORTED displayName=""
+-- SF key lines
+Display identification data:
+Display 4630946706660803329 (HWC display 0): port=1 pnpId=QCM screenPartStatus=UNSUPPORTED displayName=""
+DisplayColorSetting: Managed
+Display 4630946706660803329 color modes:
+Active Layers - layers with client handles (count = 77)
+Display 4630946706660803329 HWC layers (top to bottom):
+Displays (1 entries)
+Display 4630946706660803329
+Display 4630946706660803329 (physical, "")
+EGL implementation : 1.5 Android META-EGL
+GLES: freedreno, FD619, OpenGL ES 3.2 Mesa 26.0.8
+-- dmesg (tail, drm/msm/dsi/fb) 
+[   97.070385] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[   97.070399] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[   97.083659] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  107.114139] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  107.114272] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[  107.114281] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[  107.116866] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  107.477809] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  107.477915] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[  107.477924] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[  107.483666] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  108.060028] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  108.065171] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[  108.071613] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[  108.083734] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  296.796669] panel-oplus-ams643ye01 ae94000.dsi.0: ams get_modes called
+[  296.831786] panel-oplus-ams643ye01 ae94000.dsi.0: ams get_modes called
+[  296.842311] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  296.842429] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[  296.842439] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[  296.850124] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  304.828912] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+[  304.828988] [drm:_dpu_encoder_trigger_flush:1550] v78: trigger_flush pending=1 intf_mode=2 intf_idx=2
+[  304.828997] [drm:_dpu_encoder_trigger_start:1584] v78: trigger_start enable_state=3
+[  304.833446] [drm:dpu_encoder_wait_for_commit_done:2549] v78: wait_for_commit_done ret=0
+--
+[07:04:39] STAGE 1 mirror selftest
+[selftest] uid=0 sizeof: res=64 connector=80 encoder=20 crtc=104 mode=68
+[selftest] fb_cmd2=104 dirty=24 create_dumb=32 map_dumb=16 atomic=56
+[selftest] ioctl DIRTYFB=0xc01864b1 SETCRTC=0xc06864a2 CREATE_DUMB=0xc02064b2 ADDFB2=0xc06864b8
+[selftest] expected: res=64 connector=80 encoder=20 crtc=104 mode=68 cmd2=104 dirty=24 dumb=32 map=16 atomic=56
+[selftest] PF=1 2 3 4 5 raw_bpp(1)=4
+[07:04:39] STAGE 2 mirror info
+== mirror info ==
+[sys] uid=0 euid=0
+[sys] /dev/dri:
+[sys]   card1
+[sys]   renderD128
+[sys] /proc/fb:
+[sys]   0 msmdrmfb
+[drm] version: 1.12.0 name='msm' date='0' desc='MSM Snapdragon DRM'
+[drm] caps: DUMB_BUFFER=1 PRIME=0x3(import=1 export=2) ADDFB2_MODIFIERS=1
+[drm] DRM master acquired on /dev/dri/card1
+[drm] resources: fbs=0 crtcs=2 connectors=1 encoders=2 max=5120x4096
+[drm] connector 33: type=DSI(16) type_id=1 status=connected(1) encoder=32 mm=68x152 modes=1
+[drm]   mode[0] 1080x2400 1080x2400@60 clock=163070 htotal=1124 vtotal=2418 flags=0x0 type=0x48  <PREFERRED>
+[drm]   encoder 32: type=6 crtc_id=64 possible_crtcs=0x3
+[drm] crtcs:
+[drm]   crtc 64: fb_id=0 mode_valid=1 1080x2400 1080x2400@60 clock=163070 htotal=1124 vtotal=2418 flags=0x0 type=0x48 connectors: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+[drm]   crtc 65: fb_id=0 mode_valid=0 (no mode) connectors: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+[drm] connectors: 33 
+[drm] crtcs: 64 65 
+[drm] encoders: 32 34 
+[fb] fbdev scan:
+[fb]   fb0 name='msmdrmfb' node=/dev/graphics/fb0 1080x2400 (virtual 1080x2400) bpp=32 line=4352 smem_len=10444800
+[fb]     red=16/8 green=8/8 blue=0/8 transp=0/0 yoffset=0
+[fb] backlight sysfs:
+[fb]   panel-backlight brightness=2047
+[07:04:40] PANEL TEST 1 (fbdev bars) START 8s — look at the panel
+[fb] /dev/graphics/fb0: fix.id='msmdrmfb' 1080x2400 (virtual 1080x2400) bpp=32 line=4352 smem_len=10444800 layout=XRGB8888 (BGRX bytes)
+[bars/fbdev] showing color bars 1080x2400 for 8 s @ 5 fps ...
+[bars/fbdev] done: 41 frames
+[07:04:48] PANEL TEST 1 END rc=0
+[07:04:49] PANEL TEST 2 (DRM card1 bars) START 8s — look at the panel
+[drm] DRM master acquired on /dev/dri/card1
+[drm] resources: crtcs=2 connectors=1 encoders=2
+[drm] using connector 33 type=DSI(16) status=1 encoder=32 modes=1
+[drm]   mode[0] 1080x2400 1080x2400@60 clock=163070 htotal=1124 vtotal=2418 flags=0x0 type=0x48
+[drm] selected mode[0]: 1080x2400 1080x2400@60 clock=163070 htotal=1124 vtotal=2418 flags=0x0 type=0x48
+[drm] encoder 32: type=6 crtc_id=64 possible_crtcs=0x3
+[drm] using crtc 64 for connector 33
+[drm] dumb: handle=1 pitch=4352 size=10444800
+[drm] fb_id=67 (XRGB8888)
+[drm] SETCRTC OK: crtc=64 fb=67 conn=33 1080x2400@60
+[bars/drm] showing color bars 1080x2400 for 8 s @ 5 fps ...
+[bars/drm] done: 41 frames, 0 dirtyfb errors
+[07:04:57] PANEL TEST 2 END rc=0
+[07:04:58] STAGE 3 screencap (timeout 12s) -> /mnt/vendor/persist/hwc/shot.raw
+[07:05:10] screencap exited rc=1 size=0
+-- screencap stderr
+CANNOT LINK EXECUTABLE "/system/bin/screencap": library "libcom.android.tethering.connectivity_native.so" not found: needed by /system/lib64/libandroid.so in namespace (default)
+[07:05:10] no usable shot.raw -> skipping PANEL TEST 3/4
+[07:05:10] STAGE 5 final snapshot
+-- ps
+system          2888       1   11142112  18420 binder_ioctl_write_read 0 S vendor.qti.hardware.display.composer-service
+system          2908       1   11805300  95276 do_epoll_wait       0 S surfaceflinger
+-- props
+1
+running
+running
+-- files in /mnt/vendor/persist/hwc
+total 2860
+-rwxr-xr-x 1 root root  763920 2026-12-17 07:47 composer.pad1088
+-rwxr-xr-x 1 root root 1697312 2026-12-17 07:47 gkstub
+-rw-r--r-- 1 root root     103 1970-01-01 00:01 gkstub.log
+-rwxr-xr-x 1 root root     641 2026-12-17 07:47 hwc_daemon.sh
+-rwxr-xr-x 1 root root    7768 2026-12-17 07:47 hwc_probe.sh
+-rwxr-xr-x 1 root root   99912 2026-12-17 07:47 hwservicemanager.patched
+-rwxr-xr-x 1 root root   68160 2026-12-17 07:47 libgrallocutils.align64.so
+-rwxr-xr-x 1 root root  161880 2026-12-17 07:47 libmeminfo.noret.so
+-rwxr-xr-x 1 root root   34752 2026-12-17 07:47 mirror
+-rw-r--r-- 1 root root   19652 2026-12-07 07:05 probe.out
+-rw-r--r-- 1 root root     178 2026-12-07 07:04 screencap.stderr
+-rw-r--r-- 1 root root       0 2026-12-07 07:04 shot.raw
+-- crash tail
+01-01 00:01:37.354  2339  2339 F DEBUG   : Cmdline: /vendor/bin/hw/vendor.lineage.livedisplay-service.oplus
+01-01 00:01:37.354  2339  2339 F DEBUG   : Abort message: 'PictureAdjustment backend not ready, exiting.'
+01-01 00:01:37.463  2336  2336 F DEBUG   : Cmdline: /vendor/bin/hw/vendor.qti.hardware.display.composer-service
+01-01 00:01:39.461   942   942 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x940001c614000013 in tid 942 (imsrcsd), pid 942 (imsrcsd)
+01-01 00:01:39.555  2429  2429 F DEBUG   : Cmdline: /vendor/bin/imsrcsd
+-- dmesg tail (gfx)
+[  358.701393] libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_1000/pid_68943
+[  358.701441] init: process with updatable components 'feature_enabler_client' exited 4 times in 4 minutes
+[  358.713647] init: processing action (sys.init.updatable_crashing=1) from (/system/etc/init/flags_health_check.rc:10)
+[  358.714048] init: starting service 'exec 153 (/system/bin/flags_health_check UPDATABLE_CRASHING)'...
+[  358.718439] libprocessgroup: Created cgroup /sys/fs/cgroup/system/uid_1000/pid_69129
+[  358.747504] init: ... started service 'exec 153 (/system/bin/flags_health_check UPDATABLE_CRASHING)' has pid 69129
+[  358.747566] init: SVC_EXEC service 'exec 153 (/system/bin/flags_health_check UPDATABLE_CRASHING)' pid 69129 (uid 1000 gid 1000+0 context default) started; waiting...
+[  358.804215] init: Service 'exec 153 (/system/bin/flags_health_check UPDATABLE_CRASHING)' (pid 69129) exited with status 0 waiting took 0.086000 seconds
+[  358.804262] init: Sending SIGKILL to service 'exec 153 (/system/bin/flags_health_check UPDATABLE_CRASHING)' (pid 69129) process group...
+[  358.804780] libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_1000/pid_69129
+[  358.989174] logd: logdr: UID=0 GID=0 PID=69314 n tail=800 logMask=8 pid=0 start=0ns deadline=0ns
+[  359.152965] servicemanager: Caller(pid=3465,uid=1000,sid=u:r:system_server:s0) Since 'android.hardware.biometrics.face.IFace/default' could not be found trying to start it as a lazy AIDL service. (if it's not configured to be a lazy service, it may be stuck starting or still starting).
+[  359.153902] init: Control message: Could not find 'aidl/android.hardware.biometrics.face.IFace/default' for ctl.interface_start from pid: 326 (/system/bin/servicemanager)
+[  359.174612] servicemanager: Caller(pid=3465,uid=1000,sid=u:r:system_server:s0) Tried to start aidl service android.hardware.biometrics.face.IFace/default as a lazy service, but was unable to. Usually this happens when a service is not installed, but if the service is intended to be used as a lazy service, then it may be configured incorrectly.
+[  359.660278] logd: logdr: UID=0 GID=0 PID=69458 n tail=120 logMask=10 pid=0 start=0ns deadline=0ns
+[07:05:11] ===== HWC PROBE end Mon Dec  7 07:05:11 GMT 2026 =====
